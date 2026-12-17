@@ -61,6 +61,21 @@ async function initDatabase() {
     ')'
   );
 
+  // جدول جديد لتخزين التفاعلات اليومية وتحليلات الـ AI لكل فرد/طفل
+  db.run(
+    'CREATE TABLE IF NOT EXISTS member_logs (' +
+    'id INTEGER PRIMARY KEY AUTOINCREMENT, ' +
+    'member_id INTEGER, ' +
+    'serial_id TEXT, ' +
+    'log_date TEXT, ' +
+    'conversations TEXT, ' +
+    'robot_notes TEXT, ' +
+    'behavior_category TEXT, ' +
+    'analytics TEXT, ' +
+    'recommendations TEXT' +
+    ')'
+  );
+
   saveDatabase();
   console.log('Connected to SQLite (sql.js) database.');
 }
@@ -195,7 +210,69 @@ app.get('/api/robot-data/:serial_id', function(req, res) {
 
 app.delete('/api/members/:id', function(req, res) {
   try {
+    db.run('DELETE FROM member_logs WHERE member_id = ?', [req.params.id]);
     db.run('DELETE FROM family_members WHERE id = ?', [req.params.id]);
+    saveDatabase();
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false });
+  }
+});
+
+// =========================================================
+// مسارات جديدة لمجلد كل طفل / فرد (يغذيها موديل الـ AI)
+// =========================================================
+
+// جلب جميع السجلات اليومية الخاصة بفرد معين
+app.get('/api/members/:id/logs', function(req, res) {
+  const memberId = parseInt(req.params.id, 10);
+  try {
+    const stmt = db.prepare('SELECT * FROM member_logs WHERE member_id = ? ORDER BY id DESC');
+    stmt.bind([memberId]);
+    const logs = [];
+    while (stmt.step()) {
+      logs.push(stmt.getAsObject());
+    }
+    stmt.free();
+    res.json({ success: true, logs: logs });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// إضافة سجل يومي جديد (يُستدعى من موديل الـ AI أو للتجربة)
+app.post('/api/members/:id/logs', function(req, res) {
+  const memberId = parseInt(req.params.id, 10);
+  const b = req.body;
+  const nowStr = b.log_date || new Date().toISOString().slice(0, 16).replace('T', ' ');
+
+  try {
+    db.run(
+      'INSERT INTO member_logs (member_id, serial_id, log_date, conversations, robot_notes, behavior_category, analytics, recommendations) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        memberId,
+        b.serial_id || '',
+        nowStr,
+        b.conversations || 'No conversation summary provided.',
+        b.robot_notes || 'No specific notes.',
+        b.behavior_category || 'Neutral',
+        b.analytics || 'Pending AI analysis.',
+        b.recommendations || 'No recommendations yet.'
+      ]
+    );
+    const idRes = db.exec('SELECT last_insert_rowid() AS id');
+    const lastId = idRes[0].values[0][0];
+    saveDatabase();
+    res.json({ success: true, id: lastId, log_date: nowStr });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// حذف سجل يومي معين
+app.delete('/api/logs/:logId', function(req, res) {
+  try {
+    db.run('DELETE FROM member_logs WHERE id = ?', [req.params.logId]);
     saveDatabase();
     res.json({ success: true });
   } catch (err) {

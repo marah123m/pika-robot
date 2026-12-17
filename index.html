@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pika | Smart Companion Robot</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
       --bg-dark: #130b24;
@@ -16,6 +17,7 @@
       --text-main: #f8fafc;
       --text-muted: #cbd5e1;
       --danger: #fda4af;
+      --danger-strong: #f43f5e;
       --success: #4ade80;
     }
 
@@ -26,34 +28,33 @@
 
     body {
       margin: 0;
-      padding: 0;
+      padding: 25px 15px;
       background: radial-gradient(circle at top, #271549 0%, var(--bg-dark) 75%);
       color: var(--text-main);
       min-height: 100vh;
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding: 25px 15px;
     }
 
     .container {
       width: 100%;
-      max-width: 780px;
+      max-width: 820px;
     }
 
     .card {
       background: var(--bg-card);
       border: 1.5px solid rgba(250, 204, 21, 0.35);
       border-radius: 26px;
-      padding: 30px;
+      padding: 28px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(192, 132, 252, 0.12);
-      animation: fadeUp 0.6s ease-out;
+      animation: fadeUp 0.5s ease-out;
     }
 
     .hidden { display: none !important; }
 
     @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(18px); }
+      from { opacity: 0; transform: translateY(16px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -67,7 +68,6 @@
       flex-direction: column;
       align-items: center;
       margin-bottom: 14px;
-      position: relative;
     }
 
     .speech-bubbles {
@@ -86,7 +86,6 @@
       border-radius: 20px;
       font-size: 14px;
       box-shadow: 0 4px 15px rgba(250, 204, 21, 0.4);
-      position: relative;
     }
 
     .mascot-avatar {
@@ -179,12 +178,12 @@
     input, select, textarea {
       width: 100%;
       padding: 12px 14px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       border-radius: 12px;
       border: 1px solid rgba(192, 132, 252, 0.3);
       background: var(--bg-input);
       color: #fff;
-      font-size: 15px;
+      font-size: 14px;
       outline: none;
       transition: 0.25s;
     }
@@ -196,37 +195,129 @@
 
     .btn-primary {
       width: 100%;
-      padding: 14px;
+      padding: 13px;
       border: none;
       border-radius: 14px;
       background: linear-gradient(135deg, var(--gold), #f59e0b);
       color: #130b24;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       cursor: pointer;
-      transition: 0.3s;
-      box-shadow: 0 6px 20px rgba(250, 204, 21, 0.3);
+      transition: 0.25s;
+      box-shadow: 0 6px 20px rgba(250, 204, 21, 0.25);
     }
 
     .btn-primary:hover {
       background: var(--gold-hover);
-      transform: translateY(-2px);
+      transform: translateY(-1px);
     }
 
     .btn-secondary {
       background: var(--mauve-soft);
       border: 1px solid var(--mauve);
       color: var(--mauve);
-      padding: 10px 18px;
+      padding: 8px 14px;
       border-radius: 12px;
       font-weight: bold;
       cursor: pointer;
       transition: 0.25s;
+      font-size: 13px;
     }
 
     .btn-secondary:hover {
       background: var(--mauve);
       color: #130b24;
+    }
+
+    .btn-folder {
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.25s;
+      font-size: 13px;
+    }
+
+    .btn-folder:hover {
+      background: var(--gold);
+      color: #130b24;
+    }
+
+    .section-box {
+      background: rgba(43, 26, 77, 0.55);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 12px 0 14px 0;
+    }
+
+    .sensor-tile {
+      background: var(--bg-dark);
+      border: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 14px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .sensor-tile .label {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .sensor-tile .value {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--gold);
+      margin-top: 4px;
+      display: block;
+    }
+
+    .mood-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .mood-btn {
+      background: var(--bg-input);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      color: var(--text-main);
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .mood-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger-strong);
+      margin-right: 6px;
+    }
+
+    .status-dot.online {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
     }
 
     .member-card {
@@ -242,21 +333,36 @@
     }
 
     .member-avatar-box {
-      width: 64px;
-      height: 64px;
+      width: 62px;
+      height: 62px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--mauve), var(--gold));
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 32px;
+      font-size: 30px;
       flex-shrink: 0;
       border: 2px solid var(--gold);
     }
 
     .member-info { flex: 1; }
-    .member-info h4 { margin: 0 0 6px 0; color: var(--gold); font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .member-info h4 {
+      margin: 0 0 6px 0;
+      color: var(--gold);
+      font-size: 17px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
     .member-info p { margin: 3px 0; font-size: 13px; color: var(--text-muted); }
+
+    .member-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
 
     .badge {
       display: inline-block;
@@ -271,6 +377,53 @@
       background: rgba(250, 204, 21, 0.18);
       color: var(--gold);
       border: 1px solid rgba(250, 204, 21, 0.4);
+    }
+
+    .badge.positive {
+      background: rgba(74, 222, 128, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+    }
+
+    .badge.warning {
+      background: rgba(244, 63, 94, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+
+    .log-card {
+      background: var(--bg-dark);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      border-left: 4px solid var(--gold);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .log-date {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--gold);
+    }
+
+    .log-row {
+      margin: 8px 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .log-row strong {
+      color: var(--mauve);
     }
 
     .verify-box {
@@ -294,8 +447,11 @@
       gap: 14px;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .sensor-grid { grid-template-columns: repeat(2, 1fr); }
+      .member-card { flex-direction: column; align-items: flex-start; }
+      .member-actions { flex-direction: row; width: 100%; }
     }
   </style>
 </head>
@@ -303,6 +459,7 @@
 
 <div class="container">
 
+  <!-- STEP 1: AUTH -->
   <div id="step1Auth" class="card">
     <div class="mascot-wrapper">
       <div class="speech-bubbles">
@@ -390,15 +547,65 @@
     </div>
   </div>
 
+  <!-- STEP 2: FAMILY & LIVE DASHBOARD -->
   <div id="step2Family" class="card hidden">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
       <div>
-        <h2 style="margin: 0;">👨‍👩‍👧‍👦 Family & Robot Setup</h2>
+        <h2 style="margin: 0;">👨‍👩‍👧‍👦 Family & Robot Dashboard</h2>
         <span style="font-size: 13px; color: var(--mauve);">Linked Serial: <strong id="activeSerialHeader" style="color: var(--gold);"></strong></span>
       </div>
       <button class="btn-secondary" onclick="logout()">Log Out</button>
     </div>
 
+    <!-- Live MQTT Sensor Dashboard -->
+    <div class="section-box">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <h3 style="margin: 0; font-size: 16px;">📡 Live Robot Sensors (Wokwi / MQTT)</h3>
+        <span style="font-size: 12px; color: var(--text-muted);">
+          <span id="mqttDot" class="status-dot"></span>
+          <span id="mqttStatusText">Disconnected</span>
+        </span>
+      </div>
+
+      <div class="sensor-grid">
+        <div class="sensor-tile">
+          <span class="label">🌡️ Temp</span>
+          <span id="sTemp" class="value">-- °C</span>
+        </div>
+        <div class="sensor-tile">
+          <span class="label">💧 Humidity</span>
+          <span id="sHum" class="value">-- %</span>
+        </div>
+        <div class="sensor-tile">
+          <span class="label">🔥 Gas</span>
+          <span id="sGas" class="value">--</span>
+        </div>
+        <div class="sensor-tile">
+          <span class="label">📏 Distance</span>
+          <span id="sDist" class="value">-- cm</span>
+        </div>
+      </div>
+
+      <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 8px 0;">
+        Current Mood: <strong id="sMood" style="color: var(--gold);">--</strong> |
+        Topic: <code id="mqttTopicLabel" style="color: var(--mauve);">robot/marah/data</code>
+      </p>
+
+      <div class="mood-bar">
+        <button class="mood-btn" onclick="sendMood('auto')">🔄 Auto</button>
+        <button class="mood-btn" onclick="sendMood('normal')">🟣 Normal</button>
+        <button class="mood-btn" onclick="sendMood('happy')">💚 Happy</button>
+        <button class="mood-btn" onclick="sendMood('excited')">💛 Excited</button>
+        <button class="mood-btn" onclick="sendMood('shy')">🩷 Shy</button>
+        <button class="mood-btn" onclick="sendMood('warning')">🟠 Warning</button>
+        <button class="mood-btn" onclick="sendMood('curious')">🔵 Curious</button>
+        <button class="mood-btn" onclick="sendMood('sad')">💧 Sad</button>
+        <button class="mood-btn" onclick="sendMood('sleep')">😴 Sleep</button>
+        <button class="mood-btn" onclick="sendMood('help')">⭐ Help</button>
+      </div>
+    </div>
+
+    <!-- Robot Config -->
     <div style="background: rgba(250, 204, 21, 0.08); border: 1px solid var(--gold); border-radius: 18px; padding: 18px; margin-bottom: 20px;">
       <h3 style="font-size: 16px; margin-bottom: 12px;">🤖 Robot Name & Default Personality</h3>
       <div class="grid-2">
@@ -422,7 +629,7 @@
       ➕ Add New Person
     </button>
 
-    <div id="addMemberForm" class="hidden" style="background: rgba(43, 26, 77, 0.7); border: 1px solid var(--mauve); border-radius: 18px; padding: 20px; margin-bottom: 22px;">
+    <div id="addMemberForm" class="hidden section-box">
       <h3 style="font-size: 17px;">📝 New Family Member Details</h3>
 
       <div class="grid-3">
@@ -493,6 +700,56 @@
     </div>
   </div>
 
+  <!-- STEP 3: PERSONAL FOLDER / PROFILE FOR EACH MEMBER -->
+  <div id="step3Folder" class="card hidden">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+      <button class="btn-secondary" onclick="closeMemberFolder()">← Back to Family</button>
+      <button class="btn-folder" onclick="toggleTestAiForm()">+ Simulate AI Entry (Test)</button>
+    </div>
+
+    <!-- Profile Summary Header -->
+    <div id="folderProfileHeader" class="member-card" style="margin-bottom: 18px;"></div>
+
+    <!-- API Info for AI Model -->
+    <div style="background: rgba(192, 132, 252, 0.08); border: 1px dashed var(--mauve); border-radius: 14px; padding: 12px 15px; margin-bottom: 18px; font-size: 12.5px; color: var(--text-muted);">
+      🤖 <strong style="color: var(--mauve);">AI Integration Endpoint:</strong>
+      <code id="folderApiEndpoint" style="color: var(--gold);">POST /api/members/0/logs</code>
+    </div>
+
+    <!-- Optional Test Form (simulating what AI model will send) -->
+    <div id="testAiForm" class="hidden section-box">
+      <h3 style="font-size: 15px; margin-bottom: 12px;">🧪 Simulate Daily AI Report</h3>
+      <label>Behavior Classification</label>
+      <select id="logCategory">
+        <option value="Positive & Cooperative">Positive & Cooperative</option>
+        <option value="Curious & Engaged">Curious & Engaged</option>
+        <option value="Calm & Balanced">Calm & Balanced</option>
+        <option value="Needs Attention">Needs Attention</option>
+        <option value="Emotional / Upset">Emotional / Upset</option>
+      </select>
+
+      <label>Daily Conversations & Interactions Summary</label>
+      <textarea id="logConversations" rows="2" placeholder="What did the child and robot talk about today?"></textarea>
+
+      <label>Robot Observations & Notes</label>
+      <textarea id="logNotes" rows="2" placeholder="What did the robot notice (tone, proximity, mood shifts)?"></textarea>
+
+      <label>AI Analytics / Possible Insights</label>
+      <textarea id="logAnalytics" rows="2" placeholder="Possible reasons or patterns detected by AI..."></textarea>
+
+      <label>AI Recommendations</label>
+      <textarea id="logRecommendations" rows="2" placeholder="Suggested actions for parents or next session..."></textarea>
+
+      <div style="display: flex; gap: 10px;">
+        <button class="btn-primary" onclick="submitTestAiLog()">💾 Save to Member Folder</button>
+        <button class="btn-secondary" onclick="toggleTestAiForm()">Cancel</button>
+      </div>
+    </div>
+
+    <h3 style="font-size: 17px; margin-bottom: 12px;">📂 Daily Interactions & AI Reports</h3>
+    <div id="memberLogsList"></div>
+  </div>
+
 </div>
 
 <script>
@@ -503,9 +760,57 @@
   }
 
   let currentSerial = localStorage.getItem('pika_serial') || generateSerial();
+  let cachedMembers = [];
+  let activeMemberId = null;
+  let mqttClient = null;
+  const MQTT_DATA_TOPIC = 'robot/marah/data';
+  const MQTT_CMD_TOPIC = 'robot/marah/cmd';
+
   document.getElementById('displaySerial').textContent = currentSerial;
   document.getElementById('regSerialInput').value = currentSerial;
 
+  // --- MQTT Setup for Wokwi ---
+  function initMQTT() {
+    if (mqttClient || typeof mqtt === 'undefined') return;
+    document.getElementById('mqttTopicLabel').textContent = MQTT_DATA_TOPIC;
+    mqttClient = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+
+    mqttClient.on('connect', function() {
+      document.getElementById('mqttDot').classList.add('online');
+      document.getElementById('mqttStatusText').textContent = 'Connected';
+      mqttClient.subscribe(MQTT_DATA_TOPIC);
+    });
+
+    mqttClient.on('offline', function() {
+      document.getElementById('mqttDot').classList.remove('online');
+      document.getElementById('mqttStatusText').textContent = 'Offline';
+    });
+
+    mqttClient.on('message', function(topic, message) {
+      if (topic !== MQTT_DATA_TOPIC) return;
+      try {
+        const d = JSON.parse(message.toString());
+        if (d.temp !== undefined) document.getElementById('sTemp').textContent = d.temp + ' °C';
+        if (d.hum !== undefined) document.getElementById('sHum').textContent = d.hum + ' %';
+        if (d.gas !== undefined) document.getElementById('sGas').textContent = d.gas;
+        if (d.dist !== undefined) document.getElementById('sDist').textContent = Math.round(d.dist) + ' cm';
+        if (d.mood !== undefined) document.getElementById('sMood').textContent = d.mood;
+      } catch (e) {
+        console.warn('Invalid MQTT JSON:', e);
+      }
+    });
+  }
+
+  function sendMood(mood) {
+    if (!mqttClient || !mqttClient.connected) {
+      alert('MQTT is not connected yet. Please wait a second and try again.');
+      return;
+    }
+    mqttClient.publish(MQTT_CMD_TOPIC, mood);
+    document.getElementById('sMood').textContent = mood + ' (sent)';
+  }
+
+  // --- Auth Functions ---
   function switchAuthMode(mode) {
     document.getElementById('emailVerifySection').classList.add('hidden');
     if (mode === 'register') {
@@ -618,8 +923,10 @@
 
   async function goToStep2() {
     document.getElementById('step1Auth').classList.add('hidden');
+    document.getElementById('step3Folder').classList.add('hidden');
     document.getElementById('step2Family').classList.remove('hidden');
     document.getElementById('activeSerialHeader').textContent = currentSerial;
+    initMQTT();
     await loadFromServer();
   }
 
@@ -630,7 +937,8 @@
       if (data.success) {
         document.getElementById('robotCustomName').value = data.robot.robot_name || 'Pika';
         document.getElementById('robotPersona').value = data.robot.default_persona || 'Cute & Gentle 🥰';
-        renderMembers(data.family_members);
+        cachedMembers = data.family_members || [];
+        renderMembers(cachedMembers);
       }
     } catch (err) {
       console.error('Error loading from server:', err);
@@ -702,20 +1010,14 @@
       const volumeChecker = setInterval(function() {
         analyser.getByteFrequencyData(dataArray);
         let sum = 0;
-        for (let i = 0; i < dataArray.length; i++) {
-          sum += dataArray[i];
-        }
+        for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
         const avg = sum / dataArray.length;
-        if (avg > maxVolume) {
-          maxVolume = avg;
-        }
+        if (avg > maxVolume) maxVolume = avg;
       }, 100);
 
       const countdown = setInterval(function() {
         secondsLeft--;
-        if (secondsLeft > 0) {
-          status.textContent = '🎙️ Speak now... (' + secondsLeft + 's left)';
-        }
+        if (secondsLeft > 0) status.textContent = '🎙️ Speak now... (' + secondsLeft + 's left)';
       }, 1000);
 
       setTimeout(function() {
@@ -733,7 +1035,6 @@
           voiceRecorded = false;
           status.textContent = '❌ No voice detected! Please speak louder and try again.';
           status.style.color = 'var(--danger)';
-          alert('No speech detected during the 10 seconds. Please speak into the microphone and try again.');
         }
       }, 10000);
 
@@ -741,7 +1042,6 @@
       btn.disabled = false;
       status.textContent = '⚠️ Microphone permission denied.';
       status.style.color = 'var(--danger)';
-      alert('Please allow microphone access in your browser to record voice samples.');
     }
   }
 
@@ -810,6 +1110,7 @@
   }
 
   async function deleteMember(id) {
+    if (!confirm('Delete this person and all their saved logs?')) return;
     await fetch('/api/members/' + id, { method: 'DELETE' });
     await loadFromServer();
   }
@@ -837,11 +1138,123 @@
           '</h4>' +
           '<p>🎙️ Voice Print: <strong>' + m.voice_status + '</strong></p>' +
           '<p>🩺 Health: ' + m.health + '</p>' +
-          '<p>🌟 Behavior: ' + m.behavior + '</p>' +
+          '<p>🌟 Behavior Goals: ' + m.behavior + '</p>' +
         '</div>' +
-        '<button class="btn-secondary" style="border-color: var(--danger); color: var(--danger); padding: 6px 12px;" onclick="deleteMember(' + m.id + ')">Delete</button>' +
+        '<div class="member-actions">' +
+          '<button class="btn-folder" onclick="openMemberFolder(' + m.id + ')">📂 Open Folder</button>' +
+          '<button class="btn-secondary" style="border-color: var(--danger); color: var(--danger);" onclick="deleteMember(' + m.id + ')">Delete</button>' +
+        '</div>' +
       '</div>';
     }).join('');
+  }
+
+  // --- Member Personal Folder Functions ---
+  async function openMemberFolder(memberId) {
+    const m = cachedMembers.find(function(item) { return item.id === memberId; });
+    if (!m) return;
+    activeMemberId = memberId;
+
+    document.getElementById('step2Family').classList.add('hidden');
+    document.getElementById('step3Folder').classList.remove('hidden');
+    document.getElementById('testAiForm').classList.add('hidden');
+    document.getElementById('folderApiEndpoint').textContent = 'POST /api/members/' + memberId + '/logs';
+
+    document.getElementById('folderProfileHeader').innerHTML =
+      '<div class="member-avatar-box">' + m.avatar + '</div>' +
+      '<div class="member-info">' +
+        '<h4>' + m.name +
+          ' <span class="badge">' + (m.gender || 'Member') + '</span>' +
+          ' <span class="badge">' + m.age + ' yrs</span>' +
+          ' <span class="badge">' + m.religion + '</span>' +
+          ' <span class="badge gold">🎭 ' + (m.persona || 'Cute & Gentle 🥰') + '</span>' +
+        '</h4>' +
+        '<p>🎙️ Voice Print: <strong>' + m.voice_status + '</strong></p>' +
+        '<p>🩺 Health & Allergies: ' + m.health + '</p>' +
+        '<p>🌟 Behavioral Standards: ' + m.behavior + '</p>' +
+      '</div>';
+
+    await loadMemberLogs(memberId);
+  }
+
+  function closeMemberFolder() {
+    activeMemberId = null;
+    document.getElementById('step3Folder').classList.add('hidden');
+    document.getElementById('step2Family').classList.remove('hidden');
+  }
+
+  function toggleTestAiForm() {
+    document.getElementById('testAiForm').classList.toggle('hidden');
+  }
+
+  async function loadMemberLogs(memberId) {
+    const container = document.getElementById('memberLogsList');
+    container.innerHTML = '<p class="center-text" style="color: var(--text-muted);">Loading reports...</p>';
+
+    try {
+      const res = await fetch('/api/members/' + memberId + '/logs');
+      const data = await res.json();
+      if (!data.success || !data.logs || data.logs.length === 0) {
+        container.innerHTML = '<p class="center-text" style="color: var(--text-muted); padding: 20px;">No daily interactions or AI reports yet. Once connected, the AI model will save them here automatically.</p>';
+        return;
+      }
+
+      container.innerHTML = data.logs.map(function(log) {
+        const cat = (log.behavior_category || 'Neutral').toLowerCase();
+        const badgeClass = cat.includes('attention') || cat.includes('upset') ? 'warning' : 'positive';
+        return '<div class="log-card">' +
+          '<div class="log-header">' +
+            '<span class="log-date">📅 ' + log.log_date + '</span>' +
+            '<div style="display:flex; gap:8px; align-items:center;">' +
+              '<span class="badge ' + badgeClass + '">' + log.behavior_category + '</span>' +
+              '<button class="btn-secondary" style="padding:3px 9px; font-size:11px; border-color: var(--danger); color: var(--danger);" onclick="deleteLog(' + log.id + ')">✕</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="log-row"><strong>💬 Conversations & Interactions:</strong><br>' + log.conversations + '</div>' +
+          '<div class="log-row"><strong>🤖 Robot Notes:</strong><br>' + log.robot_notes + '</div>' +
+          '<div class="log-row"><strong>📊 Possible Analytics (AI):</strong><br>' + log.analytics + '</div>' +
+          '<div class="log-row"><strong>💡 Recommendations:</strong><br>' + log.recommendations + '</div>' +
+        '</div>';
+      }).join('');
+    } catch (err) {
+      container.innerHTML = '<p class="center-text" style="color: var(--danger);">Error loading logs.</p>';
+    }
+  }
+
+  async function submitTestAiLog() {
+    if (!activeMemberId) return;
+    const payload = {
+      serial_id: currentSerial,
+      behavior_category: document.getElementById('logCategory').value,
+      conversations: document.getElementById('logConversations').value.trim(),
+      robot_notes: document.getElementById('logNotes').value.trim(),
+      analytics: document.getElementById('logAnalytics').value.trim(),
+      recommendations: document.getElementById('logRecommendations').value.trim()
+    };
+
+    try {
+      const res = await fetch('/api/members/' + activeMemberId + '/logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('logConversations').value = '';
+        document.getElementById('logNotes').value = '';
+        document.getElementById('logAnalytics').value = '';
+        document.getElementById('logRecommendations').value = '';
+        document.getElementById('testAiForm').classList.add('hidden');
+        await loadMemberLogs(activeMemberId);
+      }
+    } catch (err) {
+      alert('Failed to save log: ' + err.message);
+    }
+  }
+
+  async function deleteLog(logId) {
+    if (!activeMemberId) return;
+    await fetch('/api/logs/' + logId, { method: 'DELETE' });
+    await loadMemberLogs(activeMemberId);
   }
 
   async function syncAllData() {
