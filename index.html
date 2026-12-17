@@ -258,7 +258,7 @@
       display: grid; /* نظام الشبكة */
       grid-template-columns: repeat(4, 1fr); /* 4 أعمدة متساوية */
       gap: 10px; /* مسافة بين المربعات */
-      margin: 12px 0 14px 0; /* مسافات فوق وتحت */
+      margin: 12px 0 0 0; /* مسافة فوق بس */
     }
 
     .sensor-tile { /* كل مربع حساس (حرارة/رطوبة/غاز/مسافة) */
@@ -283,39 +283,16 @@
       display: block; /* سطر لحاله */
     }
 
-    .mood-bar { /* شريط أزرار التحكم بمشاعر الروبوت */
-      display: flex; /* ترتيب أفقي */
-      flex-wrap: wrap; /* تنزل سطر جديد إذا ضاقت الشاشة */
-      gap: 7px; /* مسافة بين الأزرار */
-    }
-
-    .mood-btn { /* شكل كل زر شعور */
-      background: var(--bg-input); /* خلفية داكنة */
-      border: 1px solid rgba(192, 132, 252, 0.35); /* إطار موف */
-      color: var(--text-main); /* نص أبيض */
-      padding: 6px 11px; /* حجم الزر */
-      border-radius: 10px; /* تدوير الزوايا */
-      font-size: 12px; /* حجم الخط */
-      font-weight: 600; /* شبه عريض */
-      cursor: pointer; /* مؤشر يد */
-      transition: 0.2s; /* سرعة التغيير */
-    }
-
-    .mood-btn:hover { /* عند تمرير الماوس على زر شعور */
-      border-color: var(--gold); /* إطار ذهبي */
-      color: var(--gold); /* نص ذهبي */
-    }
-
-    .status-dot { /* نقطة حالة اتصال MQTT (أحمر افتراضياً) */
+    .status-dot { /* نقطة حالة اتصال الروبوت (أحمر افتراضياً) */
       display: inline-block; /* تظهر جنب النص */
       width: 9px; /* عرض النقطة */
       height: 9px; /* ارتفاع النقطة */
       border-radius: 50%; /* دائرة كاملة */
-      background: var(--danger-strong); /* أحمر عند الانقطاع */
+      background: var(--danger-strong); /* أحمر عند عدم الاتصال */
       margin-right: 6px; /* مسافة يمين النقطة */
     }
 
-    .status-dot.online { /* لما يصير الاتصال شغّال */
+    .status-dot.online { /* لما توصل بيانات فعلية من الروبوت */
       background: var(--success); /* أخضر */
       box-shadow: 0 0 8px var(--success); /* توهج أخضر */
     }
@@ -582,13 +559,13 @@
       <button class="btn-secondary" onclick="logout()">Log Out</button> <!-- زر تسجيل الخروج -->
     </div>
 
-    <!-- لوحة قراءة الحساسات الحية عبر MQTT من Wokwi -->
+    <!-- لوحة قراءة الحساسات الحية عبر MQTT من الروبوت -->
     <div class="section-box">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-        <h3 style="margin: 0; font-size: 16px;">📡 Live Robot Sensors (Wokwi / MQTT)</h3>
+        <h3 style="margin: 0; font-size: 16px;">📡 Live Robot Sensors</h3>
         <span style="font-size: 12px; color: var(--text-muted);">
-          <span id="mqttDot" class="status-dot"></span> <!-- نقطة الحالة أحمر/أخضر -->
-          <span id="mqttStatusText">Disconnected</span> <!-- نص حالة الاتصال -->
+          <span id="mqttDot" class="status-dot"></span> <!-- نقطة الحالة: حمراء إلا إذا الروبوت عم يرسل بيانات -->
+          <span id="mqttStatusText">Robot Offline</span> <!-- نص حالة اتصال الروبوت -->
         </span>
       </div>
 
@@ -609,24 +586,6 @@
           <span class="label">📏 Distance</span>
           <span id="sDist" class="value">-- cm</span> <!-- المسافة -->
         </div>
-      </div>
-
-      <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 8px 0;">
-        Current Mood: <strong id="sMood" style="color: var(--gold);">--</strong> | <!-- الحالة الحالية -->
-        Topic: <code id="mqttTopicLabel" style="color: var(--mauve);">robot/marah/data</code> <!-- قناة الاستقبال -->
-      </p>
-
-      <div class="mood-bar"> <!-- أزرار إرسال مشاعر للروبوت -->
-        <button class="mood-btn" onclick="sendMood('auto')">🔄 Auto</button>
-        <button class="mood-btn" onclick="sendMood('normal')">🟣 Normal</button>
-        <button class="mood-btn" onclick="sendMood('happy')">💚 Happy</button>
-        <button class="mood-btn" onclick="sendMood('excited')">💛 Excited</button>
-        <button class="mood-btn" onclick="sendMood('shy')">🩷 Shy</button>
-        <button class="mood-btn" onclick="sendMood('warning')">🟠 Warning</button>
-        <button class="mood-btn" onclick="sendMood('curious')">🔵 Curious</button>
-        <button class="mood-btn" onclick="sendMood('sad')">💧 Sad</button>
-        <button class="mood-btn" onclick="sendMood('sleep')">😴 Sleep</button>
-        <button class="mood-btn" onclick="sendMood('help')">⭐ Help</button>
       </div>
     </div>
 
@@ -789,51 +748,58 @@
   let cachedMembers = []; // مصفوفة مؤقتة لحفظ أفراد العائلة بالذاكرة
   let activeMemberId = null; // رقم الفرد اللي مفتوح مجلده حالياً
   let mqttClient = null; // متغير اتصال MQTT
-  const MQTT_DATA_TOPIC = 'robot/marah/data'; // القناة اللي بيبعت عليها Wokwi القراءات
-  const MQTT_CMD_TOPIC = 'robot/marah/cmd'; // القناة اللي بيبعت عليها الموقع أوامر المشاعر
+  let robotOfflineTimer = null; // مؤقت لتحويل الحالة لـ Offline إذا وقف الروبوت عن الإرسال
+  const MQTT_DATA_TOPIC = 'robot/marah/data'; // القناة اللي بيبعت عليها الروبوت القراءات
 
   document.getElementById('displaySerial').textContent = currentSerial; // عرض السيريال بالصندوق العلوي
   document.getElementById('regSerialInput').value = currentSerial; // وضعه بحقل التسجيل
 
-  // ---------- إعداد الاتصال الحي MQTT مع Wokwi ----------
+  function setRobotStatus(isOnline) { // تحديث نقطة ونص حالة اتصال الروبوت الفعلي
+    const dot = document.getElementById('mqttDot');
+    const text = document.getElementById('mqttStatusText');
+    if (isOnline) {
+      dot.classList.add('online');
+      text.textContent = 'Robot Connected';
+    } else {
+      dot.classList.remove('online');
+      text.textContent = 'Robot Offline';
+    }
+  }
+
+  // ---------- إعداد استقبال القراءات الحية من الروبوت عبر MQTT ----------
   function initMQTT() {
     if (mqttClient || typeof mqtt === 'undefined') return; // لا تعيد الاتصال إذا كان متصل أصلاً
-    document.getElementById('mqttTopicLabel').textContent = MQTT_DATA_TOPIC; // عرض اسم القناة
-    mqttClient = mqtt.connect('wss://broker.hivemq.com:8884/mqtt'); // الاتصال بوسيط HiveMQ المجاني
+    setRobotStatus(false); // يبدأ بحالة غير متصل حتى توصل بيانات فعلية من الروبوت
+    mqttClient = mqtt.connect('wss://broker.hivemq.com:8884/mqtt'); // الاتصال بوسيط HiveMQ
 
-    mqttClient.on('connect', function() { // لما ينجح الاتصال
-      document.getElementById('mqttDot').classList.add('online'); // تحويل النقطة لأخضر
-      document.getElementById('mqttStatusText').textContent = 'Connected'; // تغيير النص لمتصل
-      mqttClient.subscribe(MQTT_DATA_TOPIC); // الاشتراك بقناة قراءات الحساسات
+    mqttClient.on('connect', function() { // لما ينجح اتصال الموقع بالوسيط
+      mqttClient.subscribe(MQTT_DATA_TOPIC); // نشترك بقناة الروبوت ونستنى بياناته بدون تغيير النقطة لأخضر
     });
 
-    mqttClient.on('offline', function() { // لما ينقطع الاتصال
-      document.getElementById('mqttDot').classList.remove('online'); // إرجاع النقطة لأحمر
-      document.getElementById('mqttStatusText').textContent = 'Offline'; // تغيير النص لغير متصل
+    mqttClient.on('offline', function() { // لما ينقطع اتصال الإنترنت أو الوسيط
+      clearTimeout(robotOfflineTimer);
+      setRobotStatus(false);
     });
 
-    mqttClient.on('message', function(topic, message) { // لما توصل رسالة جديدة من Wokwi
+    mqttClient.on('message', function(topic, message) { // لما توصل رسالة حقيقية من الروبوت
       if (topic !== MQTT_DATA_TOPIC) return; // تجاهل أي قناة تانية
       try {
-        const d = JSON.parse(message.toString()); // تحويل النص القادم (JSON) لكائن نقدر نقراه
+        const d = JSON.parse(message.toString()); // تحويل النص القادم (JSON) لكائن
         if (d.temp !== undefined) document.getElementById('sTemp').textContent = d.temp + ' °C'; // تحديث الحرارة
         if (d.hum !== undefined) document.getElementById('sHum').textContent = d.hum + ' %'; // تحديث الرطوبة
         if (d.gas !== undefined) document.getElementById('sGas').textContent = d.gas; // تحديث الغاز
         if (d.dist !== undefined) document.getElementById('sDist').textContent = Math.round(d.dist) + ' cm'; // تحديث المسافة
-        if (d.mood !== undefined) document.getElementById('sMood').textContent = d.mood; // تحديث الحالة
+
+        // تحويل الحالة لأخضر فقط عند وصول بيانات فعلية من الروبوت
+        setRobotStatus(true);
+        clearTimeout(robotOfflineTimer);
+        robotOfflineTimer = setTimeout(function() { // إذا ما وصلت رسالة جديدة خلال 10 ثوانٍ يعتبر غير متصل
+          setRobotStatus(false);
+        }, 10000);
       } catch (e) {
-        console.warn('Invalid MQTT JSON:', e); // طباعة تحذير بالكونسول إذا الرسالة مو JSON صحيح
+        console.warn('Invalid MQTT JSON:', e);
       }
     });
-  }
-
-  function sendMood(mood) { // دالة إرسال أمر شعور من الأزرار إلى Wokwi
-    if (!mqttClient || !mqttClient.connected) { // تأكد إنه متصل قبل الإرسال
-      alert('MQTT is not connected yet. Please wait a second and try again.');
-      return;
-    }
-    mqttClient.publish(MQTT_CMD_TOPIC, mood); // نشر اسم الشعور على قناة الأوامر
-    document.getElementById('sMood').textContent = mood + ' (sent)'; // عرض الحالة مؤقتاً بالواجهة
   }
 
   // ---------- دوال التسجيل وتسجيل الدخول ونسيان كلمة السر ----------
@@ -1012,7 +978,7 @@
     document.getElementById('step3Folder').classList.add('hidden');
     document.getElementById('step2Family').classList.remove('hidden');
     document.getElementById('activeSerialHeader').textContent = currentSerial;
-    initMQTT(); // تشغيل اتصال MQTT
+    initMQTT(); // تشغيل استقبال MQTT
     await loadFromServer(); // جلب بيانات الروبوت والعائلة
   }
 
@@ -1346,7 +1312,7 @@
   async function syncAllData() { // حفظ الإعدادات وتأكيد رابط بيانات الروبوت
     await saveRobotConfig();
     const rName = document.getElementById('robotCustomName').value.trim() || 'Pika';
-    alert('✅ All data saved to database.db and ready for "' + rName + '"!\nRobot API URL: /api/robot-data/' + currentSerial);
+    alert('✅ All data saved to MongoDB Atlas and ready for "' + rName + '"!\nRobot API URL: /api/robot-data/' + currentSerial);
   }
 
   if (localStorage.getItem('pika_logged_in') === 'true') { // إذا المستخدم مسجّل دخول سابقاً يدخل مباشرة للوحة
