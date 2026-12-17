@@ -476,63 +476,60 @@
     <!-- نموذج إنشاء حساب جديد -->
     <div id="registerForm">
       <label>Username (Parent / Guardian)</label>
-      <input type="text" id="regUsername" placeholder="e.g., Alex Morgan" /> <!-- اسم الأب/الأم -->
+      <input type="text" id="regUsername" placeholder="e.g., Alex Morgan" />
 
       <label>Email Address</label>
-      <input type="email" id="regEmail" placeholder="name@example.com" /> <!-- الإيميل -->
+      <input type="email" id="regEmail" placeholder="name@example.com" />
 
       <div class="grid-2">
         <div>
           <label>Password</label>
-          <input type="password" id="regPassword" placeholder="••••••••" /> <!-- كلمة السر -->
+          <input type="password" id="regPassword" placeholder="••••••••" />
         </div>
         <div>
           <label>Serial ID (Auto-Assigned)</label>
-          <input type="text" id="regSerialInput" readonly style="color: var(--gold); font-weight: bold; text-align: center;" /> <!-- السيريال للقراءة فقط -->
+          <input type="text" id="regSerialInput" readonly style="color: var(--gold); font-weight: bold; text-align: center;" />
         </div>
       </div>
 
-      <button class="btn-primary" onclick="startEmailVerification()">Next ➔</button> <!-- إرسال كود التحقق للإيميل -->
+      <button class="btn-primary" onclick="startEmailVerification()">Next ➔</button>
     </div>
 
     <!-- نموذج تسجيل الدخول -->
     <div id="loginForm" class="hidden">
       <label>Email Address</label>
-      <input type="email" id="loginEmail" placeholder="name@example.com" /> <!-- إيميل الدخول -->
+      <input type="email" id="loginEmail" placeholder="name@example.com" />
 
       <div class="grid-2">
         <div>
           <label>Password</label>
-          <input type="password" id="loginPassword" placeholder="••••••••" /> <!-- كلمة سر الدخول -->
+          <input type="password" id="loginPassword" placeholder="••••••••" />
         </div>
         <div>
           <label>Serial ID</label>
-          <input type="text" id="loginSerial" placeholder="PIKA-XXXX-XXX" /> <!-- رقم السيريال -->
+          <input type="text" id="loginSerial" placeholder="PIKA-XXXX-XXX" />
         </div>
       </div>
 
-      <button class="btn-primary" onclick="handleLogin()">Log In (Next) ➔</button> <!-- زر تسجيل الدخول -->
+      <button class="btn-primary" onclick="handleLogin()">Log In (Next) ➔</button>
 
-      <!-- رابط إظهار صندوق نسيان كلمة السر -->
       <p class="center-text" style="margin: 12px 0 0 0;">
         <a href="#" onclick="showForgotPassword(event)" style="color: var(--mauve); font-size: 13px; text-decoration: none;">
           Forgot password?
         </a>
       </p>
 
-      <!-- صندوق إعادة تعيين كلمة السر (مخفي افتراضياً) -->
       <div id="forgotPasswordBox" class="verify-box hidden" style="margin-top: 16px;">
         <p style="margin: 0 0 10px 0; color: var(--gold); font-weight: bold;">Reset Password</p>
-        <input type="email" id="fpEmail" placeholder="Your registered email" /> <!-- إيميل الحساب المسجّل -->
+        <input type="email" id="fpEmail" placeholder="Your registered email" />
         <button type="button" class="btn-secondary" style="width: 100%; margin-bottom: 12px;" onclick="sendResetCode()">
-          Send Reset Code <!-- إرسال الكود للإيميل -->
+          Send Reset Code
         </button>
 
-        <!-- يظهر بعد ما ينبعت الكود بنجاح -->
         <div id="fpConfirmArea" class="hidden">
-          <input type="text" id="fpCode" placeholder="Enter 4-digit code" style="text-align: center;" /> <!-- كود الـ 4 أرقام -->
-          <input type="password" id="fpNewPassword" placeholder="New password" /> <!-- كلمة السر الجديدة -->
-          <button type="button" class="btn-primary" onclick="confirmResetPassword()">Save New Password</button> <!-- حفظ كلمة السر -->
+          <input type="text" id="fpCode" placeholder="Enter 4-digit code" style="text-align: center;" />
+          <input type="password" id="fpNewPassword" placeholder="New password" />
+          <button type="button" class="btn-primary" onclick="confirmResetPassword()">Save New Password</button>
         </div>
       </div>
     </div>
@@ -556,7 +553,7 @@
         <h2 style="margin: 0;">👨‍👩‍👧‍👦 Family & Robot Dashboard</h2>
         <span style="font-size: 13px; color: var(--mauve);">Linked Serial: <strong id="activeSerialHeader" style="color: var(--gold);"></strong></span>
       </div>
-      <button class="btn-secondary" onclick="logout()">Log Out</button> <!-- زر تسجيل الخروج -->
+      <button class="btn-secondary" onclick="logout()">Log Out</button>
     </div>
 
     <!-- لوحة قراءة الحساسات الحية عبر MQTT من الروبوت -->
@@ -565,26 +562,26 @@
         <h3 style="margin: 0; font-size: 16px;">📡 Live Robot Sensors</h3>
         <span style="font-size: 12px; color: var(--text-muted);">
           <span id="mqttDot" class="status-dot"></span> <!-- نقطة الحالة: حمراء إلا إذا الروبوت عم يرسل بيانات -->
-          <span id="mqttStatusText">Robot Offline</span> <!-- نص حالة اتصال الروبوت -->
+          <span id="mqttStatusText">Robot Offline</span>
         </span>
       </div>
 
-      <div class="sensor-grid"> <!-- المربعات الأربعة للقراءات -->
+      <div class="sensor-grid">
         <div class="sensor-tile">
           <span class="label">🌡️ Temp</span>
-          <span id="sTemp" class="value">-- °C</span> <!-- الحرارة -->
+          <span id="sTemp" class="value">-- °C</span>
         </div>
         <div class="sensor-tile">
           <span class="label">💧 Humidity</span>
-          <span id="sHum" class="value">-- %</span> <!-- الرطوبة -->
+          <span id="sHum" class="value">-- %</span>
         </div>
         <div class="sensor-tile">
           <span class="label">🔥 Gas</span>
-          <span id="sGas" class="value">--</span> <!-- الغاز -->
+          <span id="sGas" class="value">--</span>
         </div>
         <div class="sensor-tile">
           <span class="label">📏 Distance</span>
-          <span id="sDist" class="value">-- cm</span> <!-- المسافة -->
+          <span id="sDist" class="value">-- cm</span>
         </div>
       </div>
     </div>
@@ -595,7 +592,7 @@
       <div class="grid-2">
         <div>
           <label>Robot Custom Name</label>
-          <input type="text" id="robotCustomName" placeholder="e.g., Pika, Sparky, Atlas..." style="margin-bottom: 0;" onchange="saveRobotConfig()" /> <!-- يحفظ تلقائي لما يتغير -->
+          <input type="text" id="robotCustomName" placeholder="e.g., Pika, Sparky, Atlas..." style="margin-bottom: 0;" onchange="saveRobotConfig()" />
         </div>
         <div>
           <label>Default Interaction Style</label>
@@ -610,7 +607,7 @@
     </div>
 
     <button id="showAddFormBtn" class="btn-primary" style="margin-bottom: 20px;" onclick="toggleMemberForm(true)">
-      ➕ Add New Person <!-- إظهار نموذج إضافة فرد جديد -->
+      ➕ Add New Person
     </button>
 
     <!-- نموذج إضافة فرد عائلة جديد -->
@@ -676,7 +673,7 @@
       </div>
     </div>
 
-    <div id="membersList"></div> <!-- هون بتنرسم بطاقات أفراد العائلة -->
+    <div id="membersList"></div>
 
     <div id="finishSection" class="hidden" style="margin-top: 20px; text-align: center;">
       <button class="btn-primary" style="background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff;" onclick="syncAllData()">
@@ -685,39 +682,41 @@
     </div>
   </div>
 
-  <!-- ==================== الخطوة 3: المجلد الشخصي لكل فرد وتقارير الـ AI ==================== -->
+  <!-- ==================== الخطوة 3: المجلد الشخصي لكل فرد وتقارير التفاعل ==================== -->
   <div id="step3Folder" class="card hidden">
     <div style="display: flex; justify-content: flex-start; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-      <button class="btn-secondary" onclick="closeMemberFolder()">← Back to Family</button> <!-- رجوع لصفحة العائلة -->
+      <button class="btn-secondary" onclick="closeMemberFolder()">← Back to Family</button>
     </div>
 
-    <div id="folderProfileHeader" class="member-card" style="margin-bottom: 18px;"></div> <!-- ملخص بيانات الفرد -->
+    <div id="folderProfileHeader" class="member-card" style="margin-bottom: 18px;"></div>
 
     <h3 style="font-size: 17px; margin-bottom: 12px;">📂 Daily Interactions & AI Reports</h3>
-    <div id="memberLogsList"></div> <!-- هون بتنعرض التقارير اليومية من قاعدة البيانات -->
+    <div id="memberLogsList"></div>
   </div>
 
 </div>
 
 <script> /* ==================== بداية كود الجافاسكربت (المنطق والتفاعل) ==================== */
 
-  function generateSerial() { // دالة توليد رقم تسلسلي عشوائي للروبوت الجديد
-    const rand = Math.floor(1000 + Math.random() * 9000); // رقم عشوائي من 4 خانات
-    const timePart = Date.now().toString().slice(-3); // آخر 3 أرقام من الوقت الحالي لمنع التكرار
-    return 'PIKA-' + rand + '-' + timePart; // تجميع الصيغة النهائية
+  function generateSerial() {
+    const rand = Math.floor(1000 + Math.random() * 9000);
+    const timePart = Date.now().toString().slice(-3);
+    return 'PIKA-' + rand + '-' + timePart;
   }
 
-  let currentSerial = localStorage.getItem('pika_serial') || generateSerial(); // قراءة السيريال المحفوظ أو توليد واحد جديد
-  let cachedMembers = []; // مصفوفة مؤقتة لحفظ أفراد العائلة بالذاكرة
-  let activeMemberId = null; // رقم الفرد اللي مفتوح مجلده حالياً
-  let mqttClient = null; // متغير اتصال MQTT
-  let robotOfflineTimer = null; // مؤقت لتحويل الحالة لـ Offline إذا وقف الروبوت عن الإرسال
-  const MQTT_DATA_TOPIC = 'robot/marah/data'; // القناة اللي بيبعت عليها الروبوت القراءات
+  let currentSerial = localStorage.getItem('pika_serial') || generateSerial();
+  let cachedMembers = [];
+  let activeMemberId = null;
+  let lastSavedMood = null; // لتجنّب تكرار حفظ نفس الحالة كل ثانيتين
+  let lastMoodSaveTime = 0; // لضبط الفاصل الزمني بين الحفظ والتالي
+  let mqttClient = null;
+  let robotOfflineTimer = null;
+  const MQTT_DATA_TOPIC = 'robot/marah/data';
 
-  document.getElementById('displaySerial').textContent = currentSerial; // عرض السيريال بالصندوق العلوي
-  document.getElementById('regSerialInput').value = currentSerial; // وضعه بحقل التسجيل
+  document.getElementById('displaySerial').textContent = currentSerial;
+  document.getElementById('regSerialInput').value = currentSerial;
 
-  function setRobotStatus(isOnline) { // تحديث نقطة ونص حالة اتصال الروبوت الفعلي
+  function setRobotStatus(isOnline) {
     const dot = document.getElementById('mqttDot');
     const text = document.getElementById('mqttStatusText');
     if (isOnline) {
@@ -729,34 +728,44 @@
     }
   }
 
-  // ---------- إعداد استقبال القراءات الحية من الروبوت عبر MQTT ----------
+  // ---------- إعداد استقبال القراءات الحية وحفظ التفاعل عبر MQTT ----------
   function initMQTT() {
-    if (mqttClient || typeof mqtt === 'undefined') return; // لا تعيد الاتصال إذا كان متصل أصلاً
-    setRobotStatus(false); // يبدأ بحالة غير متصل حتى توصل بيانات فعلية من الروبوت
-    mqttClient = mqtt.connect('wss://broker.hivemq.com:8884/mqtt'); // الاتصال بوسيط HiveMQ
+    if (mqttClient || typeof mqtt === 'undefined') return;
+    setRobotStatus(false);
+    mqttClient = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
 
-    mqttClient.on('connect', function() { // لما ينجح اتصال الموقع بالوسيط
-      mqttClient.subscribe(MQTT_DATA_TOPIC); // نشترك بقناة الروبوت ونستنى بياناته بدون تغيير النقطة لأخضر
+    mqttClient.on('connect', function() {
+      mqttClient.subscribe(MQTT_DATA_TOPIC);
     });
 
-    mqttClient.on('offline', function() { // لما ينقطع اتصال الإنترنت أو الوسيط
+    mqttClient.on('offline', function() {
       clearTimeout(robotOfflineTimer);
       setRobotStatus(false);
     });
 
-    mqttClient.on('message', function(topic, message) { // لما توصل رسالة حقيقية من الروبوت
-      if (topic !== MQTT_DATA_TOPIC) return; // تجاهل أي قناة تانية
+    mqttClient.on('message', function(topic, message) {
+      if (topic !== MQTT_DATA_TOPIC) return;
       try {
-        const d = JSON.parse(message.toString()); // تحويل النص القادم (JSON) لكائن
-        if (d.temp !== undefined) document.getElementById('sTemp').textContent = d.temp + ' °C'; // تحديث الحرارة
-        if (d.hum !== undefined) document.getElementById('sHum').textContent = d.hum + ' %'; // تحديث الرطوبة
-        if (d.gas !== undefined) document.getElementById('sGas').textContent = d.gas; // تحديث الغاز
-        if (d.dist !== undefined) document.getElementById('sDist').textContent = Math.round(d.dist) + ' cm'; // تحديث المسافة
+        const d = JSON.parse(message.toString());
+        if (d.temp !== undefined) document.getElementById('sTemp').textContent = d.temp + ' °C';
+        if (d.hum !== undefined) document.getElementById('sHum').textContent = d.hum + ' %';
+        if (d.gas !== undefined) document.getElementById('sGas').textContent = d.gas;
+        if (d.dist !== undefined) document.getElementById('sDist').textContent = Math.round(d.dist) + ' cm';
+
+        // حفظ التفاعل تلقائياً في تقرير الفرد المفتوح مجلده حالياً عند تغيّر المزاج
+        if (d.mood && activeMemberId) {
+          const now = Date.now();
+          if (d.mood !== lastSavedMood && (now - lastMoodSaveTime) > 3000) {
+            lastSavedMood = d.mood;
+            lastMoodSaveTime = now;
+            saveInteractionLog(activeMemberId, d);
+          }
+        }
 
         // تحويل الحالة لأخضر فقط عند وصول بيانات فعلية من الروبوت
         setRobotStatus(true);
         clearTimeout(robotOfflineTimer);
-        robotOfflineTimer = setTimeout(function() { // إذا ما وصلت رسالة جديدة خلال 10 ثوانٍ يعتبر غير متصل
+        robotOfflineTimer = setTimeout(function() {
           setRobotStatus(false);
         }, 10000);
       } catch (e) {
@@ -766,58 +775,58 @@
   }
 
   // ---------- دوال التسجيل وتسجيل الدخول ونسيان كلمة السر ----------
-  function switchAuthMode(mode) { // التبديل بين تبويب إنشاء حساب وتسجيل الدخول
-    document.getElementById('emailVerifySection').classList.add('hidden'); // إخفاء صندوق التحقق
+  function switchAuthMode(mode) {
+    document.getElementById('emailVerifySection').classList.add('hidden');
     if (mode === 'register') {
-      document.getElementById('tabRegister').classList.add('active'); // تفعيل زر إنشاء حساب
-      document.getElementById('tabLogin').classList.remove('active'); // إلغاء تفعيل زر الدخول
-      document.getElementById('registerForm').classList.remove('hidden'); // إظهار نموذج التسجيل
-      document.getElementById('loginForm').classList.add('hidden'); // إخفاء نموذج الدخول
+      document.getElementById('tabRegister').classList.add('active');
+      document.getElementById('tabLogin').classList.remove('active');
+      document.getElementById('registerForm').classList.remove('hidden');
+      document.getElementById('loginForm').classList.add('hidden');
     } else {
-      document.getElementById('tabLogin').classList.add('active'); // تفعيل زر الدخول
-      document.getElementById('tabRegister').classList.remove('active'); // إلغاء تفعيل زر التسجيل
-      document.getElementById('loginForm').classList.remove('hidden'); // إظهار نموذج الدخول
-      document.getElementById('registerForm').classList.add('hidden'); // إخفاء نموذج التسجيل
+      document.getElementById('tabLogin').classList.add('active');
+      document.getElementById('tabRegister').classList.remove('active');
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('registerForm').classList.add('hidden');
     }
   }
 
-  async function startEmailVerification() { // إرسال كود تحقق للإيميل عند إنشاء حساب
-    const user = document.getElementById('regUsername').value.trim(); // قراءة الاسم بدون فراغات
-    const email = document.getElementById('regEmail').value.trim(); // قراءة الإيميل
-    const pass = document.getElementById('regPassword').value.trim(); // قراءة كلمة السر
+  async function startEmailVerification() {
+    const user = document.getElementById('regUsername').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const pass = document.getElementById('regPassword').value.trim();
 
-    if (!user || !email || !pass) { // التأكد إن كل الحقول معبّاية
+    if (!user || !email || !pass) {
       alert('Please fill in your username, email, and password first.');
       return;
     }
 
     try {
-      const res = await fetch('/api/send-code', { // طلب للسيرفر لإرسال الكود
-        method: 'POST', // نوع الطلب إرسال بيانات
-        headers: { 'Content-Type': 'application/json' }, // صيغة البيانات JSON
-        body: JSON.stringify({ email: email }) // إرسال الإيميل
+      const res = await fetch('/api/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email })
       });
-      const data = await res.json(); // قراءة رد السيرفر
+      const data = await res.json();
 
-      if (data.success) { // إذا انبعت بنجاح
-        document.getElementById('emailVerifySection').classList.remove('hidden'); // إظهار مربع إدخال الكود
+      if (data.success) {
+        document.getElementById('emailVerifySection').classList.remove('hidden');
         alert('Verification code sent to ' + email);
       } else {
         alert(data.message || 'Could not send email!');
       }
     } catch (err) {
-      alert('Cannot connect to server! Make sure node app.js is running.'); // رسالة عند فشل الاتصال بالسيرفر
+      alert('Cannot connect to server! Make sure node app.js is running.');
     }
   }
 
-  async function confirmVerification() { // تأكيد الكود وإنشاء الحساب بالسيرفر
-    const code = document.getElementById('verifyCodeInput').value.trim(); // قراءة الكود المدخل
+  async function confirmVerification() {
+    const code = document.getElementById('verifyCodeInput').value.trim();
     if (!code) {
       alert('Please enter the verification code from your email.');
       return;
     }
 
-    const payload = { // تجميع بيانات الحساب الجديد
+    const payload = {
       serial_id: currentSerial,
       username: document.getElementById('regUsername').value.trim(),
       email: document.getElementById('regEmail').value.trim(),
@@ -826,7 +835,7 @@
     };
 
     try {
-      const res = await fetch('/api/register', { // إرسال البيانات لمسار التسجيل بالسيرفر
+      const res = await fetch('/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -837,15 +846,15 @@
         alert(data.message || 'Verification failed!');
         return;
       }
-      localStorage.setItem('pika_serial', currentSerial); // حفظ السيريال بالمتصفح
-      localStorage.setItem('pika_logged_in', 'true'); // حفظ حالة الدخول
-      goToStep2(); // الانتقال للوحة التحكم
+      localStorage.setItem('pika_serial', currentSerial);
+      localStorage.setItem('pika_logged_in', 'true');
+      goToStep2();
     } catch (err) {
       alert('Cannot connect to server!');
     }
   }
 
-  async function handleLogin() { // تنفيذ تسجيل الدخول
+  async function handleLogin() {
     const email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPassword').value.trim();
 
@@ -855,7 +864,7 @@
     }
 
     try {
-      const res = await fetch('/api/login', { // إرسال الإيميل وكلمة السر للسيرفر
+      const res = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email, password: password })
@@ -867,36 +876,36 @@
         return;
       }
 
-      currentSerial = data.user.serial_id; // أخذ السيريال الحقيقي للحساب من السيرفر
-      localStorage.setItem('pika_serial', currentSerial); // حفظه بالمتصفح
-      localStorage.setItem('pika_logged_in', 'true'); // حفظ حالة الدخول
-      goToStep2(); // الانتقال للوحة التحكم
+      currentSerial = data.user.serial_id;
+      localStorage.setItem('pika_serial', currentSerial);
+      localStorage.setItem('pika_logged_in', 'true');
+      goToStep2();
     } catch (err) {
       alert('Cannot connect to server! Make sure node app.js is running.');
     }
   }
 
-  function showForgotPassword(e) { // إظهار أو إخفاء صندوق نسيان كلمة السر
-    e.preventDefault(); // منع الرابط من إعادة تحميل الصفحة
-    document.getElementById('forgotPasswordBox').classList.toggle('hidden'); // تبديل الظهور/الإخفاء
-    document.getElementById('fpEmail').value = document.getElementById('loginEmail').value.trim(); // نسخ الإيميل تلقائياً
+  function showForgotPassword(e) {
+    e.preventDefault();
+    document.getElementById('forgotPasswordBox').classList.toggle('hidden');
+    document.getElementById('fpEmail').value = document.getElementById('loginEmail').value.trim();
   }
 
-  async function sendResetCode() { // إرسال كود استعادة كلمة السر للإيميل
+  async function sendResetCode() {
     const email = document.getElementById('fpEmail').value.trim();
     if (!email) {
       alert('Please enter your email first.');
       return;
     }
     try {
-      const res = await fetch('/api/send-code', { // استخدام نفس مسار إرسال الكود
+      const res = await fetch('/api/send-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email })
       });
       const data = await res.json();
       if (data.success) {
-        document.getElementById('fpConfirmArea').classList.remove('hidden'); // إظهار حقلي الكود وكلمة السر الجديدة
+        document.getElementById('fpConfirmArea').classList.remove('hidden');
         alert('Reset code sent to ' + email);
       } else {
         alert(data.message || 'Could not send reset code.');
@@ -906,7 +915,7 @@
     }
   }
 
-  async function confirmResetPassword() { // حفظ كلمة السر الجديدة بالسيرفر
+  async function confirmResetPassword() {
     const email = document.getElementById('fpEmail').value.trim();
     const code = document.getElementById('fpCode').value.trim();
     const new_password = document.getElementById('fpNewPassword').value.trim();
@@ -917,7 +926,7 @@
     }
 
     try {
-      const res = await fetch('/api/reset-password', { // إرسال الطلب لمسار إعادة التعيين في app.js
+      const res = await fetch('/api/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email, code: code, new_password: new_password })
@@ -925,8 +934,8 @@
       const data = await res.json();
       if (data.success) {
         alert('Password updated! You can log in now.');
-        document.getElementById('forgotPasswordBox').classList.add('hidden'); // إخفاء الصندوق
-        document.getElementById('loginPassword').value = new_password; // تعبئة كلمة السر الجديدة تلقائياً
+        document.getElementById('forgotPasswordBox').classList.add('hidden');
+        document.getElementById('loginPassword').value = new_password;
       } else {
         alert(data.message || 'Reset failed!');
       }
@@ -936,37 +945,37 @@
   }
 
   // ---------- دوال لوحة التحكم والعائلة ----------
-  async function goToStep2() { // فتح لوحة التحكم وإخفاء الباقي
+  async function goToStep2() {
     document.getElementById('step1Auth').classList.add('hidden');
     document.getElementById('step3Folder').classList.add('hidden');
     document.getElementById('step2Family').classList.remove('hidden');
     document.getElementById('activeSerialHeader').textContent = currentSerial;
-    initMQTT(); // تشغيل استقبال MQTT
-    await loadFromServer(); // جلب بيانات الروبوت والعائلة
+    initMQTT();
+    await loadFromServer();
   }
 
-  async function loadFromServer() { // جلب بيانات الحساب وأفراد العائلة من app.js
+  async function loadFromServer() {
     try {
-      const res = await fetch('/api/robot-data/' + currentSerial); // طلب GET من السيرفر
+      const res = await fetch('/api/robot-data/' + currentSerial);
       const data = await res.json();
       if (data.success) {
         document.getElementById('robotCustomName').value = data.robot.robot_name || 'Pika';
         document.getElementById('robotPersona').value = data.robot.default_persona || 'Cute & Gentle 🥰';
-        cachedMembers = data.family_members || []; // حفظهم بالذاكرة
-        renderMembers(cachedMembers); // رسمهم على الصفحة
+        cachedMembers = data.family_members || [];
+        renderMembers(cachedMembers);
       }
     } catch (err) {
       console.error('Error loading from server:', err);
     }
   }
 
-  function logout() { // تسجيل الخروج ومسح البيانات المؤقتة بالمتصفح
+  function logout() {
     localStorage.removeItem('pika_logged_in');
     localStorage.removeItem('pika_serial');
-    location.reload(); // إعادة تحميل الصفحة للبداية
+    location.reload();
   }
 
-  async function saveRobotConfig() { // حفظ اسم وشخصية الروبوت الافتراضية بالسيرفر
+  async function saveRobotConfig() {
     const robot_name = document.getElementById('robotCustomName').value.trim() || 'Pika';
     const default_persona = document.getElementById('robotPersona').value;
 
@@ -981,9 +990,9 @@
     });
   }
 
-  let voiceRecorded = false; // متغير لتتبع إذا تم تسجيل الصوت
+  let voiceRecorded = false;
 
-  function toggleMemberForm(show) { // إظهار/إخفاء نموذج إضافة فرد جديد
+  function toggleMemberForm(show) {
     const form = document.getElementById('addMemberForm');
     if (show) {
       form.classList.remove('hidden');
@@ -996,7 +1005,7 @@
     }
   }
 
-  async function recordRealVoice() { // فحص المايك والتأكد من وجود صوت لمدة 10 ثواني
+  async function recordRealVoice() {
     const btn = document.getElementById('recordBtn');
     const status = document.getElementById('voiceStatus');
 
@@ -1006,10 +1015,10 @@
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); // طلب إذن المايك
-      const audioContext = new (window.AudioContext || window.webkitAudioContext)(); // تشغيل محرك الصوت
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
       const source = audioContext.createMediaStreamSource(stream);
-      const analyser = audioContext.createAnalyser(); // محلل لشدة الصوت
+      const analyser = audioContext.createAnalyser();
       analyser.fftSize = 256;
       source.connect(analyser);
 
@@ -1017,12 +1026,12 @@
       let maxVolume = 0;
       let secondsLeft = 10;
 
-      btn.disabled = true; // تعطيل الزر أثناء التسجيل
+      btn.disabled = true;
       voiceRecorded = false;
       status.style.color = 'var(--gold)';
       status.textContent = '🎙️ Speak now... (' + secondsLeft + 's left)';
 
-      const volumeChecker = setInterval(function() { // قياس أعلى صوت كل 0.1 ثانية
+      const volumeChecker = setInterval(function() {
         analyser.getByteFrequencyData(dataArray);
         let sum = 0;
         for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
@@ -1030,23 +1039,23 @@
         if (avg > maxVolume) maxVolume = avg;
       }, 100);
 
-      const countdown = setInterval(function() { // عداد تنازلي كل ثانية
+      const countdown = setInterval(function() {
         secondsLeft--;
         if (secondsLeft > 0) status.textContent = '🎙️ Speak now... (' + secondsLeft + 's left)';
       }, 1000);
 
-      setTimeout(function() { // إيقاف الفحص بعد 10 ثواني
+      setTimeout(function() {
         clearInterval(volumeChecker);
         clearInterval(countdown);
-        stream.getTracks().forEach(function(track) { track.stop(); }); // إغلاق المايك
+        stream.getTracks().forEach(function(track) { track.stop(); });
         audioContext.close();
         btn.disabled = false;
 
-        if (maxVolume > 12) { // إذا انسمع صوت حقيقي
+        if (maxVolume > 12) {
           voiceRecorded = true;
           status.textContent = '✅ Voice sample captured successfully!';
           status.style.color = 'var(--success)';
-        } else { // إذا كان صمت
+        } else {
           voiceRecorded = false;
           status.textContent = '❌ No voice detected! Please speak louder and try again.';
           status.style.color = 'var(--danger)';
@@ -1060,7 +1069,7 @@
     }
   }
 
-  function getAvatarByAgeAndGender(age, gender) { // اختيار إيموجي مناسب حسب العمر والجنس
+  function getAvatarByAgeAndGender(age, gender) {
     const numAge = parseInt(age);
     if (numAge <= 3) return '👶';
     if (gender === 'Female') {
@@ -1074,7 +1083,7 @@
     }
   }
 
-  async function saveFamilyMember() { // حفظ فرد جديد بقاعدة البيانات
+  async function saveFamilyMember() {
     const name = document.getElementById('mName').value.trim();
     const gender = document.getElementById('mGender').value;
     const age = document.getElementById('mAge').value.trim();
@@ -1088,7 +1097,7 @@
       return;
     }
 
-    const newMember = { // تجهيز كائن الفرد الجديد
+    const newMember = {
       serial_id: currentSerial,
       name: name,
       gender: gender,
@@ -1102,14 +1111,14 @@
     };
 
     try {
-      const res = await fetch('/api/members', { // إرسال الفرد لمسار الإضافة بالسيرفر
+      const res = await fetch('/api/members', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newMember)
       });
 
       const data = await res.json();
-      if (data.success) { // تنظيف الحقول وتحديث القائمة
+      if (data.success) {
         document.getElementById('mName').value = '';
         document.getElementById('mAge').value = '';
         document.getElementById('mHealth').value = '';
@@ -1124,24 +1133,24 @@
     }
   }
 
-  async function deleteMember(id) { // حذف فرد وكل سجلاته
-    if (!confirm('Delete this person and all their saved logs?')) return; // رسالة تأكيد
-    await fetch('/api/members/' + id, { method: 'DELETE' }); // إرسال طلب الحذف
-    await loadFromServer(); // إعادة تحميل القائمة
+  async function deleteMember(id) {
+    if (!confirm('Delete this person and all their saved logs?')) return;
+    await fetch('/api/members/' + id, { method: 'DELETE' });
+    await loadFromServer();
   }
 
-  function renderMembers(members) { // تحويل مصفوفة الأفراد لكروت HTML بالصفحة
+  function renderMembers(members) {
     const list = document.getElementById('membersList');
     const finishBtn = document.getElementById('finishSection');
 
-    if (!members || members.length === 0) { // إذا ما في أفراد لسا
+    if (!members || members.length === 0) {
       list.innerHTML = '<p class="center-text" style="color: var(--text-muted); padding: 20px;">No family members added yet. Click "Add New Person" to get started.</p>';
       finishBtn.classList.add('hidden');
       return;
     }
 
-    finishBtn.classList.remove('hidden'); // إظهار زر المزامنة
-    list.innerHTML = members.map(function(m) { // بناء بطاقة لكل فرد
+    finishBtn.classList.remove('hidden');
+    list.innerHTML = members.map(function(m) {
       return '<div class="member-card">' +
         '<div class="member-avatar-box">' + m.avatar + '</div>' +
         '<div class="member-info">' +
@@ -1163,16 +1172,17 @@
     }).join('');
   }
 
-  // ---------- دوال المجلد الشخصي لكل فرد وتقارير الـ AI ----------
-  async function openMemberFolder(memberId) { // فتح مجلد فرد معين
-    const m = cachedMembers.find(function(item) { return item.id === memberId; }); // البحث عنه بالذاكرة
+  // ---------- دوال المجلد الشخصي لكل فرد وتقارير التفاعل ----------
+  async function openMemberFolder(memberId) {
+    const m = cachedMembers.find(function(item) { return item.id === memberId; });
     if (!m) return;
-    activeMemberId = memberId; // حفظ رقمه كالمجلد النشط
+    activeMemberId = memberId;
+    lastSavedMood = null; // تصفير آخر مزاج محفوظ عند فتح مجلد فرد جديد
 
-    document.getElementById('step2Family').classList.add('hidden'); // إخفاء لوحة العائلة
-    document.getElementById('step3Folder').classList.remove('hidden'); // إظهار المجلد
+    document.getElementById('step2Family').classList.add('hidden');
+    document.getElementById('step3Folder').classList.remove('hidden');
 
-    document.getElementById('folderProfileHeader').innerHTML = // عرض ملخص بياناته بأعلى المجلد
+    document.getElementById('folderProfileHeader').innerHTML =
       '<div class="member-avatar-box">' + m.avatar + '</div>' +
       '<div class="member-info">' +
         '<h4>' + m.name +
@@ -1186,30 +1196,31 @@
         '<p>🌟 Behavioral Standards: ' + m.behavior + '</p>' +
       '</div>';
 
-    await loadMemberLogs(memberId); // جلب تقاريره اليومية
+    await loadMemberLogs(memberId);
   }
 
-  function closeMemberFolder() { // إغلاق المجلد والعودة لقائمة العائلة
+  function closeMemberFolder() {
     activeMemberId = null;
+    lastSavedMood = null;
     document.getElementById('step3Folder').classList.add('hidden');
     document.getElementById('step2Family').classList.remove('hidden');
   }
 
-  async function loadMemberLogs(memberId) { // جلب السجلات اليومية الخاصة بفرد من السيرفر
+  async function loadMemberLogs(memberId) {
     const container = document.getElementById('memberLogsList');
     container.innerHTML = '<p class="center-text" style="color: var(--text-muted);">Loading reports...</p>';
 
     try {
-      const res = await fetch('/api/members/' + memberId + '/logs'); // طلب GET للسجلات
+      const res = await fetch('/api/members/' + memberId + '/logs');
       const data = await res.json();
       if (!data.success || !data.logs || data.logs.length === 0) {
-        container.innerHTML = '<p class="center-text" style="color: var(--text-muted); padding: 20px;">No daily interactions or AI reports yet. Once connected, the AI model will save them here automatically.</p>';
+        container.innerHTML = '<p class="center-text" style="color: var(--text-muted); padding: 20px;">No daily interactions or AI reports yet. Once connected, the robot will save them here automatically.</p>';
         return;
       }
 
-      container.innerHTML = data.logs.map(function(log) { // رسم بطاقة لكل تقرير
+      container.innerHTML = data.logs.map(function(log) {
         const cat = (log.behavior_category || 'Neutral').toLowerCase();
-        const badgeClass = cat.includes('attention') || cat.includes('upset') ? 'warning' : 'positive'; // لون الشارة حسب التصنيف
+        const badgeClass = cat.includes('attention') || cat.includes('upset') ? 'warning' : 'positive';
         return '<div class="log-card">' +
           '<div class="log-header">' +
             '<span class="log-date">📅 ' + log.log_date + '</span>' +
@@ -1229,19 +1240,45 @@
     }
   }
 
-  async function deleteLog(logId) { // حذف تقرير يومي محدد
-    if (!activeMemberId) return;
-    await fetch('/api/logs/' + logId, { method: 'DELETE' });
-    await loadMemberLogs(activeMemberId); // تحديث القائمة بعد الحذف
+  async function saveInteractionLog(memberId, d) { // حفظ تفاعل الروبوت القادم من المحاكي بقاعدة البيانات
+    const isDanger = d.mood === 'danger';
+    const payload = {
+      serial_id: currentSerial,
+      behavior_category: isDanger ? 'Needs Attention' : 'Positive & Cooperative',
+      conversations: 'Live robot interaction state: ' + d.mood.toUpperCase(),
+      robot_notes: 'Temp: ' + d.temp + '°C | Hum: ' + d.hum + '% | Gas: ' + d.gas + ' | Dist: ' + Math.round(d.dist) + 'cm',
+      analytics: isDanger ? 'Alert triggered based on live sensor thresholds.' : 'Normal emotional expression synchronized from simulator.',
+      recommendations: isDanger ? 'Check surrounding environment (gas, temperature, or humidity).' : 'No action needed.'
+    };
+
+    try {
+      const res = await fetch('/api/members/' + memberId + '/logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success && activeMemberId === memberId) {
+        await loadMemberLogs(memberId); // تحديث القائمة فوراً ليظهر التفاعل تحت
+      }
+    } catch (err) {
+      console.warn('Could not save interaction log:', err);
+    }
   }
 
-  async function syncAllData() { // حفظ الإعدادات وتأكيد رابط بيانات الروبوت
+  async function deleteLog(logId) {
+    if (!activeMemberId) return;
+    await fetch('/api/logs/' + logId, { method: 'DELETE' });
+    await loadMemberLogs(activeMemberId);
+  }
+
+  async function syncAllData() {
     await saveRobotConfig();
     const rName = document.getElementById('robotCustomName').value.trim() || 'Pika';
     alert('✅ All data saved to MongoDB Atlas and ready for "' + rName + '"!\nRobot API URL: /api/robot-data/' + currentSerial);
   }
 
-  if (localStorage.getItem('pika_logged_in') === 'true') { // إذا المستخدم مسجّل دخول سابقاً يدخل مباشرة للوحة
+  if (localStorage.getItem('pika_logged_in') === 'true') {
     goToStep2();
   }
 </script>
