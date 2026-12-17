@@ -10,8 +10,6 @@ const DB_NAME = 'pika_robot_db'; // اسم قاعدة البيانات داخل 
 
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz8IASoWALg7oTee6WM4TG6D5oWoR-PGRtoiAiUFdv97xKO3yVJHfr_Yr3L2gG56F8v/exec'; // رابط سكربت غوغل لإرسال كود التحقق
 
-const verificationCodes = {}; // تخزين مؤقت بالذاكرة لكود التحقق لكل إيميل
-
 app.use(cors()); // تفعيل CORS
 app.use(express.json({ limit: '10mb' })); // قراءة بيانات JSON القادمة للطلبات
 app.use(express.static(__dirname)); // عرض ملفات الموقع مثل index.html من نفس المجلد
@@ -20,6 +18,7 @@ let db = null; // متغير لحفظ الاتصال بقاعدة البيانا
 let usersCol = null; // جدول (Collection) المستخدمين والحسابات
 let membersCol = null; // جدول أفراد العائلة
 let logsCol = null; // جدول السجلات والتقارير اليومية للـ AI
+let codesCol = null; // جدول أكواد التحقق في MongoDB Atlas (حتى لا تضيع إذا نام السيرفر)
 
 async function initDatabase() { // دالة الاتصال بـ MongoDB Atlas عند تشغيل السيرفر
   if (!MONGO_URI) { // التأكد إن رابط MONGO_URI مضاف في Render
@@ -33,19 +32,25 @@ async function initDatabase() { // دالة الاتصال بـ MongoDB Atlas ع
   usersCol = db.collection('users'); // ربط جدول المستخدمين
   membersCol = db.collection('family_members'); // ربط جدول أفراد العائلة
   logsCol = db.collection('member_logs'); // ربط جدول السجلات اليومية
+  codesCol = db.collection('verification_codes'); // ربط جدول أكواد التحقق
 
   console.log('Connected to MongoDB Atlas successfully!'); // رسالة تأكيد في Logs
 }
 
 // =========================================================
-// غرفة 1: إرسال كود التحقق عبر الإيميل
+// غرفة 1: إرسال كود التحقق عبر الإيميل وحفظه بالسحابة
 // =========================================================
 app.post('/api/send-code', async function(req, res) {
   const email = (req.body.email || '').trim().toLowerCase(); // تنظيف الإيميل وتوحيد الأحرف لصغيرة
-  const code = Math.floor(1000 + Math.random() * 9000).toString(); // توليد كود من 4 أرقام
-  verificationCodes[email] = code; // حفظ الكود بالذاكرة مقابل الإيميل
+  const code = Math.floor(1000 + Math.random() * 9000).toString(); // توليد كود من 4 أرقام كنص
 
   try {
+    await codesCol.updateOne( // حفظ الكود في MongoDB (أو تحديثه إذا طُلب كود جديد)
+      { email: email },
+      { $set: { code: code, createdAt: new Date() } },
+      { upsert: true }
+    );
+
     const url = GOOGLE_SCRIPT_URL + '?email=' + encodeURIComponent(email) + '&code=' + encodeURIComponent(code);
     const response = await fetch(url, { method: 'GET', redirect: 'follow' }); // إرسال الطلب لسكربت غوغل
     const text = await response.text();
@@ -71,12 +76,14 @@ app.post('/api/send-code', async function(req, res) {
 app.post('/api/register', async function(req, res) {
   const b = req.body;
   const email = (b.email || '').trim().toLowerCase();
-
-  if (verificationCodes[email] !== b.code) { // فحص صحة الكود
-    return res.status(400).json({ success: false, message: 'Wrong verification code!' });
-  }
+  const inputCode = String(b.code || '').trim(); // تنظيف الكود المدخل من أي فراغات
 
   try {
+    const saved = await codesCol.findOne({ email: email }); // جلب الكود المحفوظ من MongoDB
+    if (!saved || saved.code !== inputCode) { // فحص صحة الكود
+      return res.status(400).json({ success: false, message: 'Wrong verification code!' });
+    }
+
     const existing = await usersCol.findOne({ // فحص إذا الإيميل أو السيريال موجود مسبقاً
       $or: [{ email: email }, { serial_id: b.serial_id }]
     });
@@ -94,7 +101,7 @@ app.post('/api/register', async function(req, res) {
       default_persona: 'Cute & Gentle 🥰'
     });
 
-    delete verificationCodes[email]; // مسح الكود المؤقت بعد الاستخدام
+    await codesCol.deleteOne({ email: email }); // مسح الكود بعد استخدامه
     res.json({ success: true, serial_id: b.serial_id });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Error creating account: ' + err.message });
@@ -130,12 +137,14 @@ app.post('/api/login', async function(req, res) {
 app.post('/api/reset-password', async function(req, res) {
   const b = req.body;
   const email = (b.email || '').trim().toLowerCase();
-
-  if (verificationCodes[email] !== b.code) { // التأكد إن الكود مطابق
-    return res.status(400).json({ success: false, message: 'Wrong verification code!' });
-  }
+  const inputCode = String(b.code || '').trim(); // تنظيف الكود المدخل من أي فراغات
 
   try {
+    const saved = await codesCol.findOne({ email: email }); // جلب الكود المحفوظ من MongoDB
+    if (!saved || saved.code !== inputCode) { // التأكد إن الكود مطابق
+      return res.status(400).json({ success: false, message: 'Wrong verification code!' });
+    }
+
     const result = await usersCol.updateOne( // تحديث كلمة السر في السحابة
       { email: email },
       { $set: { password: b.new_password } }
@@ -145,7 +154,7 @@ app.post('/api/reset-password', async function(req, res) {
       return res.status(404).json({ success: false, message: 'Email not found!' });
     }
 
-    delete verificationCodes[email]; // مسح الكود المؤقت
+    await codesCol.deleteOne({ email: email }); // مسح الكود بعد استخدامه
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Error resetting password!' });
