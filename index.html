@@ -694,12 +694,6 @@
 
     <div id="folderProfileHeader" class="member-card" style="margin-bottom: 18px;"></div> <!-- ملخص بيانات الفرد -->
 
-    <!-- توضيح رابط الـ API لموديل الـ AI -->
-    <div style="background: rgba(192, 132, 252, 0.08); border: 1px dashed var(--mauve); border-radius: 14px; padding: 12px 15px; margin-bottom: 18px; font-size: 12.5px; color: var(--text-muted);">
-      🤖 <strong style="color: var(--mauve);">AI Integration Endpoint:</strong>
-      <code id="folderApiEndpoint" style="color: var(--gold);">POST /api/members/0/logs</code>
-    </div>
-
     <!-- نموذج تجربة إضافة تقرير يومي بدل موديل الـ AI -->
     <div id="testAiForm" class="hidden section-box">
       <h3 style="font-size: 15px; margin-bottom: 12px;">🧪 Simulate Daily AI Report</h3>
@@ -1209,7 +1203,6 @@
     document.getElementById('step2Family').classList.add('hidden'); // إخفاء لوحة العائلة
     document.getElementById('step3Folder').classList.remove('hidden'); // إظهار المجلد
     document.getElementById('testAiForm').classList.add('hidden'); // إخفاء نموذج التجربة
-    document.getElementById('folderApiEndpoint').textContent = 'POST /api/members/' + memberId + '/logs'; // عرض رابط الـ API الخاص فيه
 
     document.getElementById('folderProfileHeader').innerHTML = // عرض ملخص بياناته بأعلى المجلد
       '<div class="member-avatar-box">' + m.avatar + '</div>' +
