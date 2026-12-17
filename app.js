@@ -18,7 +18,7 @@ let db = null; // متغير لحفظ الاتصال بقاعدة البيانا
 let usersCol = null; // جدول (Collection) المستخدمين والحسابات
 let membersCol = null; // جدول أفراد العائلة
 let logsCol = null; // جدول السجلات والتقارير اليومية للـ AI
-let codesCol = null; // جدول أكواد التحقق في MongoDB Atlas (حتى لا تضيع إذا نام السيرفر)
+let codesCol = null; // جدول أكواد التحقق الدائم في MongoDB Atlas
 
 async function initDatabase() { // دالة الاتصال بـ MongoDB Atlas عند تشغيل السيرفر
   if (!MONGO_URI) { // التأكد إن رابط MONGO_URI مضاف في Render
@@ -38,18 +38,19 @@ async function initDatabase() { // دالة الاتصال بـ MongoDB Atlas ع
 }
 
 // =========================================================
-// غرفة 1: إرسال كود التحقق عبر الإيميل وحفظه بالسحابة
+// غرفة 1: إرسال كود التحقق عبر الإيميل وحفظه بـ MongoDB Atlas
 // =========================================================
 app.post('/api/send-code', async function(req, res) {
   const email = (req.body.email || '').trim().toLowerCase(); // تنظيف الإيميل وتوحيد الأحرف لصغيرة
   const code = Math.floor(1000 + Math.random() * 9000).toString(); // توليد كود من 4 أرقام كنص
 
   try {
-    await codesCol.updateOne( // حفظ الكود في MongoDB (أو تحديثه إذا طُلب كود جديد)
+    await codesCol.updateOne( // حفظ أو تحديث آخر كود لهذا الإيميل في السحابة
       { email: email },
       { $set: { code: code, createdAt: new Date() } },
       { upsert: true }
     );
+    console.log('CODE SAVED =>', email, '| code:', code); // طباعة الكود المحفوظ للتحقق في Logs
 
     const url = GOOGLE_SCRIPT_URL + '?email=' + encodeURIComponent(email) + '&code=' + encodeURIComponent(code);
     const response = await fetch(url, { method: 'GET', redirect: 'follow' }); // إرسال الطلب لسكربت غوغل
@@ -79,8 +80,9 @@ app.post('/api/register', async function(req, res) {
   const inputCode = String(b.code || '').trim(); // تنظيف الكود المدخل من أي فراغات
 
   try {
-    const saved = await codesCol.findOne({ email: email }); // جلب الكود المحفوظ من MongoDB
-    if (!saved || saved.code !== inputCode) { // فحص صحة الكود
+    const saved = await codesCol.findOne({ email: email }); // جلب الكود المحفوظ من السحابة
+    console.log('REGISTER CHECK =>', email, '| input:', inputCode, '| saved:', saved); // طباعة المقارنة في Logs
+    if (!saved || saved.code !== inputCode) { // فحص مطابقة الكود
       return res.status(400).json({ success: false, message: 'Wrong verification code!' });
     }
 
@@ -101,7 +103,7 @@ app.post('/api/register', async function(req, res) {
       default_persona: 'Cute & Gentle 🥰'
     });
 
-    await codesCol.deleteOne({ email: email }); // مسح الكود بعد استخدامه
+    await codesCol.deleteOne({ email: email }); // مسح الكود بعد استخدامه بنجاح
     res.json({ success: true, serial_id: b.serial_id });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Error creating account: ' + err.message });
@@ -140,7 +142,8 @@ app.post('/api/reset-password', async function(req, res) {
   const inputCode = String(b.code || '').trim(); // تنظيف الكود المدخل من أي فراغات
 
   try {
-    const saved = await codesCol.findOne({ email: email }); // جلب الكود المحفوظ من MongoDB
+    const saved = await codesCol.findOne({ email: email }); // جلب الكود المحفوظ من السحابة
+    console.log('RESET CHECK =>', email, '| input:', inputCode, '| saved:', saved); // طباعة المقارنة في Logs
     if (!saved || saved.code !== inputCode) { // التأكد إن الكود مطابق
       return res.status(400).json({ success: false, message: 'Wrong verification code!' });
     }
