@@ -687,42 +687,11 @@
 
   <!-- ==================== الخطوة 3: المجلد الشخصي لكل فرد وتقارير الـ AI ==================== -->
   <div id="step3Folder" class="card hidden">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+    <div style="display: flex; justify-content: flex-start; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
       <button class="btn-secondary" onclick="closeMemberFolder()">← Back to Family</button> <!-- رجوع لصفحة العائلة -->
-      <button class="btn-folder" onclick="toggleTestAiForm()">+ Simulate AI Entry (Test)</button> <!-- زر إضافة تقرير تجريبي -->
     </div>
 
     <div id="folderProfileHeader" class="member-card" style="margin-bottom: 18px;"></div> <!-- ملخص بيانات الفرد -->
-
-    <!-- نموذج تجربة إضافة تقرير يومي بدل موديل الـ AI -->
-    <div id="testAiForm" class="hidden section-box">
-      <h3 style="font-size: 15px; margin-bottom: 12px;">🧪 Simulate Daily AI Report</h3>
-      <label>Behavior Classification</label>
-      <select id="logCategory">
-        <option value="Positive & Cooperative">Positive & Cooperative</option>
-        <option value="Curious & Engaged">Curious & Engaged</option>
-        <option value="Calm & Balanced">Calm & Balanced</option>
-        <option value="Needs Attention">Needs Attention</option>
-        <option value="Emotional / Upset">Emotional / Upset</option>
-      </select>
-
-      <label>Daily Conversations & Interactions Summary</label>
-      <textarea id="logConversations" rows="2" placeholder="What did the child and robot talk about today?"></textarea>
-
-      <label>Robot Observations & Notes</label>
-      <textarea id="logNotes" rows="2" placeholder="What did the robot notice (tone, proximity, mood shifts)?"></textarea>
-
-      <label>AI Analytics / Possible Insights</label>
-      <textarea id="logAnalytics" rows="2" placeholder="Possible reasons or patterns detected by AI..."></textarea>
-
-      <label>AI Recommendations</label>
-      <textarea id="logRecommendations" rows="2" placeholder="Suggested actions for parents or next session..."></textarea>
-
-      <div style="display: flex; gap: 10px;">
-        <button class="btn-primary" onclick="submitTestAiLog()">💾 Save to Member Folder</button>
-        <button class="btn-secondary" onclick="toggleTestAiForm()">Cancel</button>
-      </div>
-    </div>
 
     <h3 style="font-size: 17px; margin-bottom: 12px;">📂 Daily Interactions & AI Reports</h3>
     <div id="memberLogsList"></div> <!-- هون بتنعرض التقارير اليومية من قاعدة البيانات -->
@@ -1202,7 +1171,6 @@
 
     document.getElementById('step2Family').classList.add('hidden'); // إخفاء لوحة العائلة
     document.getElementById('step3Folder').classList.remove('hidden'); // إظهار المجلد
-    document.getElementById('testAiForm').classList.add('hidden'); // إخفاء نموذج التجربة
 
     document.getElementById('folderProfileHeader').innerHTML = // عرض ملخص بياناته بأعلى المجلد
       '<div class="member-avatar-box">' + m.avatar + '</div>' +
@@ -1225,10 +1193,6 @@
     activeMemberId = null;
     document.getElementById('step3Folder').classList.add('hidden');
     document.getElementById('step2Family').classList.remove('hidden');
-  }
-
-  function toggleTestAiForm() { // إظهار/إخفاء نموذج محاكاة تقرير الـ AI
-    document.getElementById('testAiForm').classList.toggle('hidden');
   }
 
   async function loadMemberLogs(memberId) { // جلب السجلات اليومية الخاصة بفرد من السيرفر
@@ -1262,37 +1226,6 @@
       }).join('');
     } catch (err) {
       container.innerHTML = '<p class="center-text" style="color: var(--danger);">Error loading logs.</p>';
-    }
-  }
-
-  async function submitTestAiLog() { // حفظ تقرير تجريبي بملف الفرد
-    if (!activeMemberId) return;
-    const payload = {
-      serial_id: currentSerial,
-      behavior_category: document.getElementById('logCategory').value,
-      conversations: document.getElementById('logConversations').value.trim(),
-      robot_notes: document.getElementById('logNotes').value.trim(),
-      analytics: document.getElementById('logAnalytics').value.trim(),
-      recommendations: document.getElementById('logRecommendations').value.trim()
-    };
-
-    try {
-      const res = await fetch('/api/members/' + activeMemberId + '/logs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (data.success) {
-        document.getElementById('logConversations').value = '';
-        document.getElementById('logNotes').value = '';
-        document.getElementById('logAnalytics').value = '';
-        document.getElementById('logRecommendations').value = '';
-        document.getElementById('testAiForm').classList.add('hidden');
-        await loadMemberLogs(activeMemberId); // تحديث قائمة التقارير فوراً
-      }
-    } catch (err) {
-      alert('Failed to save log: ' + err.message);
     }
   }
 
