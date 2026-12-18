@@ -1,72 +1,143 @@
 // =========================================================
-// استدعاء المكتبات الأساسية لتشغيل السيرفر وقاعدة البيانات
+// استدعاء المكتبات الأساسية لتشغيل السيرفر وقاعدة البيانات وMQTT
 // =========================================================
-const express = require('express'); // مكتبة Express لبناء السيرفر واستقبال الطلبات (GET / POST / DELETE)
+const express = require('express'); // مكتبة Express لبناء السيرفر واستقبال الطلبات
 const cors = require('cors'); // مكتبة CORS للسماح بالاتصال من المتصفح أو أجهزة خارجية
-const { MongoClient } = require('mongodb'); // عميل MongoDB الرسمي للاتصال بقاعدة البيانات السحابية (Atlas)
+const { MongoClient } = require('mongodb'); // عميل MongoDB الرسمي للاتصال بالسحابة (Atlas)
+const mqtt = require('mqtt'); // مكتبة MQTT لربط السيرفر مباشرةً بالروبوت حتى لو الموقع مغلق
 
 const app = express(); // إنشاء تطبيق السيرفر
-const PORT = process.env.PORT || 3000; // رقم المنفذ: يأخذه من Render تلقائياً أو 3000 عند التشغيل المحلي
+const PORT = process.env.PORT || 3000; // رقم المنفذ من Render أو 3000 محلياً
 
-const MONGO_URI = process.env.MONGO_URI; // رابط الاتصال بـ MongoDB Atlas (محفوظ في Environment داخل Render)
-const DB_NAME = 'pika_robot_db'; // اسم قاعدة البيانات داخل MongoDB Atlas
+const MONGO_URI = process.env.MONGO_URI; // رابط الاتصال بـ MongoDB Atlas
+const DB_NAME = 'pika_robot_db'; // اسم قاعدة البيانات
 
-// رابط سكربت غوغل المسؤول عن إرسال إيميل كود التحقق
+// إعدادات MQTT المشتركة مع Wokwi
+const MQTT_BROKER_URL = 'mqtt://broker.hivemq.com:1883';
+const MQTT_TOPIC = 'robot/marah/data';
+const DEFAULT_SERIAL_ID = 'PIKA-1301-324'; // السيريال الافتراضي لحفظ القراءات التلقائية
+let lastServerSave = 0; // لتحديد فاصل دقيقة واحدة بين كل حفظ بقاعدة البيانات
+
+// رابط سكربت غوغل لإرسال كود التحقق
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz8IASoWALg7oTee6WM4TG6D5oWoR-PGRtoiAiUFdv97xKO3yVJHfr_Yr3L2gG56F8v/exec';
 
-const verificationCodes = {}; // تخزين مؤقت بالذاكرة لكود التحقق مقابل كل إيميل
+const verificationCodes = {}; // تخزين مؤقت لكود التحقق مقابل كل إيميل
 
 // =========================================================
 // إعدادات السيرفر الوسطية (Middleware)
 // =========================================================
-app.use(cors()); // تفعيل CORS لجميع الطلبات
-app.use(express.json({ limit: '10mb' })); // السماح بقراءة بيانات JSON المرسلة في body الطلب
-app.use(express.static(__dirname)); // عرض ملفات الواجهة (مثل index.html) من نفس مجلد المشروع
+app.use(cors());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.static(__dirname));
 
-// متغيرات لحفظ الاتصال بقاعدة البيانات والجداول (Collections)
-let db = null; // كائن قاعدة البيانات الرئيسي
-let usersCol = null; // جدول المستخدمين والحسابات
-let membersCol = null; // جدول أفراد العائلة
-let logsCol = null; // جدول السجلات والتفاعلات اليومية داخل مجلد كل فرد
-let sensorHistoryCol = null; // جدول سجل الحساسات اليومي والتقييم العام للمنزل
+let db = null;
+let usersCol = null;
+let membersCol = null;
+let logsCol = null;
+let sensorHistoryCol = null;
 
 // =========================================================
-// دالة الاتصال بـ MongoDB Atlas عند بدء تشغيل السيرفر
+// دالة مساعدة لحفظ/تحديث سجل الحساسات اليومي وتقييم المنزل
 // =========================================================
-async function initDatabase() {
-  if (!MONGO_URI) {
-    // إيقاف التشغيل وإظهار رسالة واضحة إذا لم يُضف متغير MONGO_URI في Render
-    throw new Error('MONGO_URI environment variable is missing!');
-  }
+async function saveDailySensorLog(serial_id, b) {
+  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  const nowTime = new Date().toISOString().slice(11, 16); // HH:MM
 
-  const client = new MongoClient(MONGO_URI); // إنشاء عميل MongoDB باستخدام الرابط
-  await client.connect(); // تنفيذ الاتصال بالسحابة وانتظار نجاحه
+  const homeStatus = (b.gas > 2000 || b.temp >= 45 || b.temp < 20 || b.hum > 75)
+    ? 'Danger'
+    : (b.gas > 1500 || b.temp >= 38 || b.hum > 65)
+      ? 'Warning'
+      : 'Safe';
 
-  db = client.db(DB_NAME); // تحديد قاعدة البيانات المطلوبة
-  usersCol = db.collection('users'); // ربط جدول المستخدمين
-  membersCol = db.collection('family_members'); // ربط جدول أفراد العائلة
-  logsCol = db.collection('member_logs'); // ربط جدول تقارير الفرد اليومية
-  sensorHistoryCol = db.collection('sensor_history'); // ربط جدول سجل الحساسات اليومي للمنزل
+  await sensorHistoryCol.updateOne(
+    { serial_id: serial_id, date: today },
+    {
+      $set: {
+        serial_id: serial_id,
+        date: today,
+        last_updated: nowTime,
+        temp: b.temp,
+        hum: b.hum,
+        gas: b.gas,
+        dist: b.dist,
+        mood: b.mood || 'normal',
+        home_status: homeStatus
+      }
+    },
+    { upsert: true } // ينشئ سجل اليوم أو يحدّثه
+  );
 
-  console.log('Connected to MongoDB Atlas successfully!'); // رسالة تأكيد في Logs
+  // تنظيف تلقائي لأي سجل أقدم من مدة الاحتفاظ المختارة للمستخدم (الافتراضي 365 يوم)
+  const user = await usersCol.findOne(
+    { serial_id: serial_id },
+    { projection: { retention_days: 1 } }
+  );
+  const retentionDays = (user && user.retention_days) ? parseInt(user.retention_days, 10) : 365;
+  const cutoff = new Date(Date.now() - retentionDays * 86400000).toISOString().slice(0, 10);
+  await sensorHistoryCol.deleteMany({ serial_id: serial_id, date: { $lt: cutoff } });
+
+  return { date: today, home_status: homeStatus };
 }
 
 // =========================================================
-// 1. إرسال كود التحقق عبر الإيميل (للتسجيل أو نسيان كلمة السر)
+// دالة الاتصال بـ MongoDB Atlas ثم ربط السيرفر بـ MQTT
+// =========================================================
+async function initDatabase() {
+  if (!MONGO_URI) {
+    throw new Error('MONGO_URI environment variable is missing!');
+  }
+
+  const client = new MongoClient(MONGO_URI);
+  await client.connect();
+
+  db = client.db(DB_NAME);
+  usersCol = db.collection('users');
+  membersCol = db.collection('family_members');
+  logsCol = db.collection('member_logs');
+  sensorHistoryCol = db.collection('sensor_history');
+
+  console.log('Connected to MongoDB Atlas successfully!');
+
+  // اتصال السيرفر مباشرةً بـ HiveMQ لاستقبال وتخزين القراءات 24/7 حتى لو الموقع مغلق
+  const mqttClient = mqtt.connect(MQTT_BROKER_URL);
+
+  mqttClient.on('connect', function() {
+    mqttClient.subscribe(MQTT_TOPIC);
+    console.log('Server MQTT Connected & Subscribed to', MQTT_TOPIC);
+  });
+
+  mqttClient.on('message', async function(topic, message) {
+    if (topic !== MQTT_TOPIC) return;
+    const now = Date.now();
+    // حفظ مرة كل دقيقة لتخفيف الضغط على MongoDB
+    if (now - lastServerSave < 60000) return;
+    lastServerSave = now;
+
+    try {
+      const b = JSON.parse(message.toString());
+      const serial_id = b.serial_id || DEFAULT_SERIAL_ID;
+      const result = await saveDailySensorLog(serial_id, b);
+      console.log('Auto-saved daily sensor log from MQTT:', serial_id, result.date, result.home_status);
+    } catch (err) {
+      console.error('Server MQTT save error:', err.message);
+    }
+  });
+}
+
+// =========================================================
+// 1. إرسال كود التحقق عبر الإيميل
 // =========================================================
 app.post('/api/send-code', async function(req, res) {
-  const email = (req.body.email || '').trim().toLowerCase(); // تنظيف الإيميل وتوحيد الأحرف لصغيرة
-  const code = Math.floor(1000 + Math.random() * 9000).toString(); // توليد كود عشوائي من 4 أرقام
-  verificationCodes[email] = code; // حفظ الكود مؤقتاً مقابل هذا الإيميل
+  const email = (req.body.email || '').trim().toLowerCase();
+  const code = Math.floor(1000 + Math.random() * 9000).toString();
+  verificationCodes[email] = code;
 
   try {
-    // بناء رابط طلب سكربت غوغل مع تمرير الإيميل والكود
     const url = GOOGLE_SCRIPT_URL + '?email=' + encodeURIComponent(email) + '&code=' + encodeURIComponent(code);
-    const response = await fetch(url, { method: 'GET', redirect: 'follow' }); // إرسال الطلب
-    const text = await response.text(); // قراءة الرد كنص
+    const response = await fetch(url, { method: 'GET', redirect: 'follow' });
+    const text = await response.text();
     console.log('Google Script Status:', response.status, 'Body:', text);
 
-    // التأكد إن الرد ناجح وليس صفحة خطأ HTML
     if (!response.ok || text.includes('<!DOCTYPE html>') || text.includes('Exception')) {
       return res.status(500).json({
         success: false,
@@ -74,7 +145,7 @@ app.post('/api/send-code', async function(req, res) {
       });
     }
 
-    res.json({ success: true }); // إبلاغ الواجهة بنجاح الإرسال
+    res.json({ success: true });
   } catch (err) {
     console.error('Email Error:', err);
     res.status(500).json({ success: false, message: 'Server Error: ' + err.message });
@@ -88,13 +159,11 @@ app.post('/api/register', async function(req, res) {
   const b = req.body;
   const email = (b.email || '').trim().toLowerCase();
 
-  // التحقق من تطابق كود التفعيل المرسل للإيميل
   if (verificationCodes[email] !== b.code) {
     return res.status(400).json({ success: false, message: 'Wrong verification code!' });
   }
 
   try {
-    // التأكد أن الإيميل أو السيريال غير مستخدمين مسبقاً
     const existing = await usersCol.findOne({
       $or: [{ email: email }, { serial_id: b.serial_id }]
     });
@@ -103,18 +172,17 @@ app.post('/api/register', async function(req, res) {
       return res.status(400).json({ success: false, message: 'Email or Serial already exists!' });
     }
 
-    // إدخال بيانات الحساب الجديد في MongoDB Atlas
     await usersCol.insertOne({
-      serial_id: b.serial_id, // الرقم التسلسلي الفريد للروبوت
-      username: b.username, // اسم ولي الأمر
-      email: email, // الإيميل
-      password: b.password, // كلمة السر
-      robot_name: 'Pika', // الاسم الافتراضي للروبوت
-      default_persona: 'Cute & Gentle 🥰', // الشخصية الافتراضية
-      retention_days: 365 // مدة الاحتفاظ بسجل الحساسات الافتراضية (سنة كاملة)
+      serial_id: b.serial_id,
+      username: b.username,
+      email: email,
+      password: b.password,
+      robot_name: 'Pika',
+      default_persona: 'Cute & Gentle 🥰',
+      retention_days: 365 // الافتراضي سنة كاملة
     });
 
-    delete verificationCodes[email]; // حذف الكود المؤقت بعد استخدامه
+    delete verificationCodes[email];
     res.json({ success: true, serial_id: b.serial_id });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Error creating account: ' + err.message });
@@ -129,14 +197,13 @@ app.post('/api/login', async function(req, res) {
   const email = (b.email || '').trim().toLowerCase();
 
   try {
-    // البحث عن مستخدم بنفس الإيميل وكلمة السر (مع استثناء حقل _id الداخلي من الرد)
     const user = await usersCol.findOne(
       { email: email, password: b.password },
       { projection: { _id: 0 } }
     );
 
     if (user) {
-      res.json({ success: true, user: user }); // نجاح الدخول وإرجاع بيانات المستخدم
+      res.json({ success: true, user: user });
     } else {
       res.status(401).json({ success: false, message: 'Invalid email or password!' });
     }
@@ -146,7 +213,7 @@ app.post('/api/login', async function(req, res) {
 });
 
 // =========================================================
-// 4. إعادة تعيين كلمة السر (باستخدام كود الإيميل)
+// 4. إعادة تعيين كلمة السر
 // =========================================================
 app.post('/api/reset-password', async function(req, res) {
   const b = req.body;
@@ -157,7 +224,6 @@ app.post('/api/reset-password', async function(req, res) {
   }
 
   try {
-    // تحديث كلمة السر في حساب المستخدم المطابق للإيميل
     const result = await usersCol.updateOne(
       { email: email },
       { $set: { password: b.new_password } }
@@ -167,7 +233,7 @@ app.post('/api/reset-password', async function(req, res) {
       return res.status(404).json({ success: false, message: 'Email not found!' });
     }
 
-    delete verificationCodes[email]; // حذف الكود المؤقت بعد نجاح التغيير
+    delete verificationCodes[email];
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Error resetting password!' });
@@ -195,7 +261,7 @@ app.post('/api/robot-config', async function(req, res) {
 // =========================================================
 app.post('/api/members', async function(req, res) {
   const b = req.body;
-  const newId = Date.now(); // توليد رقم تعريفي عددي فريد للفرد باستخدام التوقيت الحالي
+  const newId = Date.now();
 
   try {
     await membersCol.insertOne({
@@ -225,7 +291,6 @@ app.get('/api/robot-data/:serial_id', async function(req, res) {
   const serial_id = req.params.serial_id;
 
   try {
-    // جلب بيانات الروبوت بدون إرجاع كلمة السر
     const user = await usersCol.findOne(
       { serial_id: serial_id },
       { projection: { _id: 0, password: 0 } }
@@ -235,7 +300,6 @@ app.get('/api/robot-data/:serial_id', async function(req, res) {
       return res.status(404).json({ success: false, message: 'Robot Serial not found' });
     }
 
-    // جلب جميع أفراد العائلة المرتبطين بهذا السيريال
     const members = await membersCol
       .find({ serial_id: serial_id }, { projection: { _id: 0 } })
       .toArray();
@@ -254,10 +318,10 @@ app.get('/api/robot-data/:serial_id', async function(req, res) {
 // 8. حذف فرد عائلة وكل سجلاته اليومية
 // =========================================================
 app.delete('/api/members/:id', async function(req, res) {
-  const memberId = parseInt(req.params.id, 10); // تحويل الرقم من نص إلى عدد صحيح
+  const memberId = parseInt(req.params.id, 10);
   try {
-    await logsCol.deleteMany({ member_id: memberId }); // حذف تقارير الفرد أولاً
-    await membersCol.deleteOne({ id: memberId }); // ثم حذف الفرد نفسه
+    await logsCol.deleteMany({ member_id: memberId });
+    await membersCol.deleteOne({ id: memberId });
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ success: false });
@@ -265,14 +329,14 @@ app.delete('/api/members/:id', async function(req, res) {
 });
 
 // =========================================================
-// 9. جلب السجلات اليومية الخاصة بفرد معين (داخل مجلده)
+// 9. جلب السجلات اليومية الخاصة بفرد معين
 // =========================================================
 app.get('/api/members/:id/logs', async function(req, res) {
   const memberId = parseInt(req.params.id, 10);
   try {
     const logs = await logsCol
       .find({ member_id: memberId }, { projection: { _id: 0 } })
-      .sort({ id: -1 }) // ترتيب التقارير من الأحدث إلى الأقدم
+      .sort({ id: -1 })
       .toArray();
 
     res.json({ success: true, logs: logs });
@@ -282,13 +346,12 @@ app.get('/api/members/:id/logs', async function(req, res) {
 });
 
 // =========================================================
-// 10. إضافة سجل تفاعل يومي جديد داخل مجلد الفرد
+// 10. إضافة سجل تفاعل يومي جديد لمجلد الفرد
 // =========================================================
 app.post('/api/members/:id/logs', async function(req, res) {
   const memberId = parseInt(req.params.id, 10);
   const b = req.body;
-  const newLogId = Date.now(); // رقم فريد للسجل
-  // تنسيق التاريخ والوقت الحاليين: YYYY-MM-DD HH:MM
+  const newLogId = Date.now();
   const nowStr = b.log_date || new Date().toISOString().slice(0, 16).replace('T', ' ');
 
   try {
@@ -324,7 +387,7 @@ app.delete('/api/logs/:logId', async function(req, res) {
 });
 
 // =========================================================
-// 12. حفظ أو تحديث سجل الحساسات وتقييم المنزل لليوم الحالي
+// 12. حفظ سجل الحساسات اليومي وتقييم المنزل عبر HTTP أيضاً
 // =========================================================
 app.post('/api/sensors/log', async function(req, res) {
   const b = req.body;
@@ -333,74 +396,29 @@ app.post('/api/sensors/log', async function(req, res) {
     return res.status(400).json({ success: false, message: 'Missing serial_id' });
   }
 
-  const today = new Date().toISOString().slice(0, 10); // تاريخ اليوم بصيغة YYYY-MM-DD
-  const nowTime = new Date().toISOString().slice(11, 16); // وقت آخر تحديث بصيغة HH:MM
-
-  // حساب التقييم العام لحالة المنزل حسب حدود الحساسات
-  const homeStatus = (b.gas > 2000 || b.temp >= 45 || b.temp < 20 || b.hum > 75)
-    ? 'Danger' // خطر
-    : (b.gas > 1500 || b.temp >= 38 || b.hum > 65)
-      ? 'Warning' // تحذير
-      : 'Safe'; // آمن
-
   try {
-    // upsert: true يعني:
-    // - إذا يوجد سجل لليوم -> يحدّثه بأحدث القراءات
-    // - إذا لا يوجد سجل لليوم -> ينشئ سجلاً جديداً لليوم
-    // (هكذا نضمن سجل واحد لكل يوم، خفيف ومنظّم حتى لسنة كاملة)
-    await sensorHistoryCol.updateOne(
-      { serial_id: serial_id, date: today },
-      {
-        $set: {
-          serial_id: serial_id,
-          date: today,
-          last_updated: nowTime,
-          temp: b.temp,
-          hum: b.hum,
-          gas: b.gas,
-          dist: b.dist,
-          mood: b.mood || 'normal',
-          home_status: homeStatus
-        }
-      },
-      { upsert: true }
-    );
-
-    // جلب مدة الاحتفاظ المختارة بحساب المستخدم (الافتراضي 365 يوم)
-    const user = await usersCol.findOne(
-      { serial_id: serial_id },
-      { projection: { retention_days: 1 } }
-    );
-    const retentionDays = (user && user.retention_days) ? parseInt(user.retention_days, 10) : 365;
-
-    // حساب أقدم تاريخ مسموح بالاحتفاظ به وحذف ما هو أقدم منه تلقائياً
-    const cutoff = new Date(Date.now() - retentionDays * 86400000).toISOString().slice(0, 10);
-    await sensorHistoryCol.deleteMany({ serial_id: serial_id, date: { $lt: cutoff } });
-
-    res.json({ success: true, date: today, home_status: homeStatus });
+    const result = await saveDailySensorLog(serial_id, b);
+    res.json({ success: true, date: result.date, home_status: result.home_status });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
 // =========================================================
-// 13. جلب سجل الحساسات اليومي وتقييم المنزل لعرضه بالجدول
+// 13. جلب سجل الحساسات اليومي وتقييم المنزل
 // =========================================================
 app.get('/api/sensors/history/:serial_id', async function(req, res) {
   const serial_id = req.params.serial_id;
   try {
-    // قراءة مدة الاحتفاظ المحفوظة في حساب المستخدم
     const user = await usersCol.findOne(
       { serial_id: serial_id },
       { projection: { retention_days: 1 } }
     );
     const retentionDays = (user && user.retention_days) ? parseInt(user.retention_days, 10) : 365;
 
-    // تحديد عدد الأيام المطلوب عرضها
     const days = parseInt(req.query.days, 10) || retentionDays;
     const cutoff = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
 
-    // جلب السجلات من تاريخ cutoff فما فوق ($gte)، مرتبة من الأحدث للأقدم
     const history = await sensorHistoryCol
       .find({ serial_id: serial_id, date: { $gte: cutoff } }, { projection: { _id: 0 } })
       .sort({ date: -1 })
@@ -417,14 +435,11 @@ app.get('/api/sensors/history/:serial_id', async function(req, res) {
 // =========================================================
 app.post('/api/retention', async function(req, res) {
   const { serial_id, retention_days } = req.body;
-  // حصر المدة بين 7 أيام و 10 سنوات كحد أقصى للأمان
   const days = Math.max(7, Math.min(3650, parseInt(retention_days, 10) || 365));
 
   try {
-    // تحديث الخيار في حساب المستخدم
     await usersCol.updateOne({ serial_id: serial_id }, { $set: { retention_days: days } });
 
-    // حذف السجلات الأقدم من المدة الجديدة فوراً
     const cutoff = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
     await sensorHistoryCol.deleteMany({ serial_id: serial_id, date: { $lt: cutoff } });
 
@@ -435,7 +450,7 @@ app.post('/api/retention', async function(req, res) {
 });
 
 // =========================================================
-// تشغيل قاعدة البيانات أولاً ثم تشغيل السيرفر
+// تشغيل قاعدة البيانات وMQTT أولاً ثم تشغيل السيرفر
 // =========================================================
 initDatabase()
   .then(function() {
@@ -445,5 +460,5 @@ initDatabase()
   })
   .catch(function(err) {
     console.error('Failed to connect to MongoDB Atlas:', err);
-    process.exit(1); // إيقاف السيرفر مع إظهار الخطأ في Logs
+    process.exit(1);
   });
