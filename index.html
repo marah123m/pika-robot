@@ -1,407 +1,318 @@
-<!DOCTYPE html> <!-- تعريف نوع المستند إنه HTML5 -->
-<html lang="en" dir="ltr"> <!-- لغة الصفحة إنجليزي واتجاه الكتابة من اليسار لليمين -->
-<head> <!-- بداية قسم الإعدادات غير المرئية بالصفحة -->
-  <meta charset="UTF-8" /> <!-- ترميز الحروف ليدعم العربي والإنجليزي والإيموجي -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- يخلي الصفحة متجاوبة مع شاشة الجوال -->
-  <title>Pika | Smart Companion Robot</title> <!-- العنوان اللي بيظهر بتبويب المتصفح -->
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script> <!-- تحميل مكتبة MQTT للربط الحي مع Wokwi -->
-  <style> /* بداية قسم التنسيق والألوان (CSS) */
-    :root { /* متغيرات الألوان الأساسية حتى نستخدمها بكل الصفحة بسهولة */
-      --bg-dark: #130b24; /* لون الخلفية الداكنة */
-      --bg-card: #1f1238; /* لون خلفية البطاقة */
-      --bg-input: #2b1a4d; /* لون خلفية حقول الإدخال */
-      --gold: #facc15; /* اللون الذهبي الأساسي */
-      --gold-hover: #eab308; /* اللون الذهبي عند تمرير الماوس */
-      --mauve: #c084fc; /* اللون الموف الأساسي */
-      --mauve-soft: rgba(192, 132, 252, 0.15); /* موف شفاف للخلفيات الخفيفة */
-      --text-main: #f8fafc; /* لون النص الأساسي (أبيض فاتح) */
-      --text-muted: #cbd5e1; /* لون النص الثانوي (رمادي فاتح) */
-      --danger: #fda4af; /* لون التحذيرات والحذف */
-      --danger-strong: #f43f5e; /* لون أحمر قوي لحالة عدم الاتصال */
-      --success: #4ade80; /* لون أخضر للنجاح وحالة الاتصال */
+<!DOCTYPE html> <!-- تعريف المستند بأنه HTML5 -->
+<html lang="en" dir="ltr"> <!-- لغة الصفحة إنجليزي واتجاهها من اليسار لليمين -->
+<head>
+  <meta charset="UTF-8" /> <!-- دعم الحروف العربية والإنجليزية والإيموجي -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- تجاوب التصميم مع الجوال -->
+  <title>Pika | Smart Companion Robot</title> <!-- عنوان التبويب في المتصفح -->
+  <!-- استدعاء مكتبة MQTT لاستقبال بيانات الروبوت الحية من وسيط HiveMQ -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    /* متغيرات الألوان الأساسية ليسهل تعديلها في كل الصفحة */
+    :root {
+      --bg-dark: #130b24;
+      --bg-card: #1f1238;
+      --bg-input: #2b1a4d;
+      --gold: #facc15;
+      --gold-hover: #eab308;
+      --mauve: #c084fc;
+      --mauve-soft: rgba(192, 132, 252, 0.15);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --danger: #fda4af;
+      --danger-strong: #f43f5e;
+      --success: #4ade80;
     }
 
-    * { /* تطبيق الإعدادات التالية على جميع عناصر الصفحة */
-      box-sizing: border-box; /* حساب الـ padding والحدود من ضمن العرض */
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* نوع الخط */
-    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
 
-    body { /* تنسيق جسم الصفحة الكامل */
-      margin: 0; /* إزالة الهوامش الافتراضية */
-      padding: 25px 15px; /* مسافة داخلية من فوق وتحت واليمين واليسار */
-      background: radial-gradient(circle at top, #271549 0%, var(--bg-dark) 75%); /* خلفية متدرجة دائرية */
-      color: var(--text-main); /* لون النص الافتراضي */
-      min-height: 100vh; /* أقل ارتفاع يساوي ارتفاع الشاشة كاملة */
-      display: flex; /* تفعيل flexbox لترتيب المحتوى */
-      justify-content: center; /* توسيط المحتوى أفقياً */
-      align-items: flex-start; /* محاذاة المحتوى للأعلى */
-    }
-
-    .container { /* الحاوية الأساسية اللي بتجمع البطاقات */
-      width: 100%; /* تأخذ كامل العرض المتاح */
-      max-width: 820px; /* أقصى عرض للمحتوى عالشاشات الكبيرة */
-    }
-
-    .card { /* تصميم البطاقة الرئيسية */
-      background: var(--bg-card); /* لون خلفية البطاقة */
-      border: 1.5px solid rgba(250, 204, 21, 0.35); /* إطار ذهبي خفيف */
-      border-radius: 26px; /* تدوير الزوايا */
-      padding: 28px; /* مسافة داخلية حول المحتوى */
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(192, 132, 252, 0.12); /* ظل وإضاءة خفيفة */
-      animation: fadeUp 0.5s ease-out; /* حركة ظهور ناعمة */
-    }
-
-    .hidden { display: none !important; } /* كلاس لإخفاء أي عنصر لما نحتاجه */
-
-    @keyframes fadeUp { /* تعريف حركة الظهور من الأسفل للأعلى */
-      from { opacity: 0; transform: translateY(16px); } /* البداية: شفاف ونازل شوي */
-      to { opacity: 1; transform: translateY(0); } /* النهاية: ظاهر بمكانه الطبيعي */
-    }
-
-    @keyframes floatMascot { /* تعريف حركة الطفو لشخصية بيكا */
-      0%, 100% { transform: translateY(0) rotate(0deg); } /* البداية والنهاية ثابت */
-      50% { transform: translateY(-7px) rotate(2deg); } /* بالنص يرتفع شوي ويميل */
-    }
-
-    .mascot-wrapper { /* حاوية شخصية بيكا والفقاعة فوقها */
-      display: flex; /* تفعيل الترتيب المرن */
-      flex-direction: column; /* ترتيب عمودي */
-      align-items: center; /* توسيط العناصر */
-      margin-bottom: 14px; /* مسافة تحتها */
-    }
-
-    .speech-bubbles { /* حاوية فقاعة الكلام */
-      display: flex; /* ترتيب أفقي */
-      gap: 10px; /* مسافة بين العناصر */
-      margin-bottom: 8px; /* مسافة تحت الفقاعة */
-      width: 240px; /* عرض ثابت */
-      justify-content: flex-start; /* محاذاة لليسار */
-    }
-
-    .bubble { /* شكل فقاعة Welcome! */
-      background: linear-gradient(135deg, var(--gold), #f59e0b); /* خلفية ذهبية متدرجة */
-      color: #130b24; /* لون النص داكن */
-      font-weight: 800; /* خط عريض */
-      padding: 6px 16px; /* حشوة داخلية */
-      border-radius: 20px; /* شكل دائري للفقاعة */
-      font-size: 14px; /* حجم الخط */
-      box-shadow: 0 4px 15px rgba(250, 204, 21, 0.4); /* توهج ذهبي */
-    }
-
-    .mascot-avatar { /* حجم وحركة أيقونة بيكا SVG */
-      width: 115px; /* العرض */
-      height: 115px; /* الارتفاع */
-      animation: floatMascot 3.2s ease-in-out infinite; /* تكرار حركة الطفو باستمرار */
-      filter: drop-shadow(0 10px 20px rgba(250, 204, 21, 0.35)); /* ظل ذهبي تحتها */
-    }
-
-    h1, h2, h3 { /* تنسيق جميع العناوين */
-      color: var(--gold); /* لون ذهبي */
-      margin-top: 0; /* إزالة الهامش العلوي */
-    }
-
-    .center-text { text-align: center; } /* كلاس لتوسيط النص */
-
-    .robot-tagline { /* تنسيق الوصف التعريفي تحت اسم Pika */
-      text-align: center; /* توسيط النص */
-      color: var(--text-muted); /* لون رمادي فاتح */
-      font-size: 14px; /* حجم الخط */
-      line-height: 1.5; /* تباعد الأسطر */
-      max-width: 520px; /* أقصى عرض للنص */
-      margin: -8px auto 20px auto; /* هوامش وتوسيط */
-      padding: 8px 14px; /* مسافة داخلية */
-      background: rgba(192, 132, 252, 0.08); /* خلفية موف خفيفة جداً */
-      border-radius: 12px; /* تدوير الزوايا */
-      border: 1px solid rgba(192, 132, 252, 0.2); /* إطار موف خفيف */
-    }
-
-    .serial-box { /* صندوق عرض الرقم التسلسلي للروبوت */
-      background: rgba(250, 204, 21, 0.08); /* خلفية ذهبية شفافة */
-      border: 1.5px dashed var(--gold); /* إطار متقطع ذهبي */
-      border-radius: 16px; /* تدوير الزوايا */
-      padding: 14px; /* مسافة داخلية */
-      text-align: center; /* توسيط النص */
-      margin-bottom: 22px; /* مسافة تحته */
-    }
-
-    .serial-code { /* شكل نص الرقم التسلسلي نفسه */
-      font-size: 20px; /* خط كبير */
-      font-weight: 900; /* عريض جداً */
-      color: var(--gold); /* لون ذهبي */
-      letter-spacing: 2px; /* تباعد بين الحروف */
-      display: block; /* يأخذ سطر لحاله */
-      margin: 4px 0; /* مسافة فوق وتحت */
-    }
-
-    .remember-note { /* ملاحظة تذكّر الرقم التسلسلي */
-      color: var(--danger); /* لون وردي/أحمر للتنبيه */
-      font-size: 13px; /* حجم خط صغير */
-      font-weight: bold; /* خط عريض */
-      margin: 0; /* بدون هوامش */
-    }
-
-    .tabs { /* حاوية زري Create Account و Log In */
-      display: flex; /* جنب بعض */
-      background: var(--bg-input); /* خلفية داكنة */
-      border-radius: 14px; /* تدوير الزوايا */
-      padding: 5px; /* حشوة داخلية */
-      margin-bottom: 20px; /* مسافة تحتها */
-    }
-
-    .tab-btn { /* شكل كل تبويب */
-      flex: 1; /* ياخدوا نفس العرض بالتساوي */
-      padding: 11px; /* ارتفاع مريح للضغط */
-      border: none; /* بدون إطار */
-      background: transparent; /* خلفية شفافة إذا مو مفعل */
-      color: var(--text-muted); /* لون النص رمادي */
-      font-weight: bold; /* خط عريض */
-      font-size: 15px; /* حجم الخط */
-      border-radius: 10px; /* تدوير الزوايا */
-      cursor: pointer; /* شكل المؤشر يد عند الوقوف عليه */
-      transition: 0.3s; /* نعومة بالتغيير */
-    }
-
-    .tab-btn.active { /* شكل التبويب المفعّل حالياً */
-      background: linear-gradient(135deg, var(--mauve), #9333ea); /* خلفية موف متدرجة */
-      color: #fff; /* نص أبيض */
-      box-shadow: 0 4px 12px rgba(192, 132, 252, 0.3); /* ظل خفيف */
-    }
-
-    label { /* عناوين حقول الإدخال */
-      display: block; /* تاخد سطر لحالها فوق الحقل */
-      margin-bottom: 6px; /* مسافة بين العنوان والحقل */
-      font-size: 14px; /* حجم الخط */
-      color: var(--mauve); /* لون موف */
-      font-weight: 600; /* خط شبه عريض */
-    }
-
-    input, select, textarea { /* تنسيق حقول الكتابة والقوائم المنسدلة */
-      width: 100%; /* عرض كامل */
-      padding: 12px 14px; /* مسافة داخلية للنص */
-      margin-bottom: 14px; /* مسافة تحت كل حقل */
-      border-radius: 12px; /* تدوير الزوايا */
-      border: 1px solid rgba(192, 132, 252, 0.3); /* إطار موف خفيف */
-      background: var(--bg-input); /* خلفية الحقل */
-      color: #fff; /* لون النص أبيض */
-      font-size: 14px; /* حجم الخط */
-      outline: none; /* إزالة الإطار الأزرق الافتراضي */
-      transition: 0.25s; /* نعومة عند التحديد */
-    }
-
-    input:focus, select:focus, textarea:focus { /* لما المستخدم يضغط جوا الحقل */
-      border-color: var(--gold); /* يتحول الإطار لذهبي */
-      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.15); /* هالة ذهبية خفيفة */
-    }
-
-    .btn-primary { /* الأزرار الذهبية الأساسية */
-      width: 100%; /* عرض كامل */
-      padding: 13px; /* ارتفاع مريح */
-      border: none; /* بدون إطار */
-      border-radius: 14px; /* تدوير الزوايا */
-      background: linear-gradient(135deg, var(--gold), #f59e0b); /* تدرج ذهبي */
-      color: #130b24; /* لون النص داكن */
-      font-size: 15px; /* حجم الخط */
-      font-weight: 800; /* عريض جداً */
-      cursor: pointer; /* مؤشر يد */
-      transition: 0.25s; /* حركة ناعمة */
-      box-shadow: 0 6px 20px rgba(250, 204, 21, 0.25); /* ظل ذهبي */
-    }
-
-    .btn-primary:hover { /* تأثير عند تمرير الماوس على الزر الذهبي */
-      background: var(--gold-hover); /* يغمق اللون شوي */
-      transform: translateY(-1px); /* يرتفع بكسل واحد للأعلى */
-    }
-
-    .btn-secondary { /* الأزرار الموف الثانوية */
-      background: var(--mauve-soft); /* خلفية شفافة */
-      border: 1px solid var(--mauve); /* إطار موف */
-      color: var(--mauve); /* نص موف */
-      padding: 8px 14px; /* حجم الزر */
-      border-radius: 12px; /* تدوير الزوايا */
-      font-weight: bold; /* عريض */
-      cursor: pointer; /* مؤشر يد */
-      transition: 0.25s; /* نعومة */
-      font-size: 13px; /* حجم الخط */
-    }
-
-    .btn-secondary:hover { /* عند تمرير الماوس على الزر الثانوي */
-      background: var(--mauve); /* خلفية موف كاملة */
-      color: #130b24; /* نص داكن */
-    }
-
-    .btn-folder { /* زر فتح المجلد الشخصي */
-      background: rgba(250, 204, 21, 0.14); /* ذهبي شفاف */
-      border: 1px solid var(--gold); /* إطار ذهبي */
-      color: var(--gold); /* نص ذهبي */
-      padding: 7px 13px; /* حجم الزر */
-      border-radius: 10px; /* تدوير الزوايا */
-      font-weight: 700; /* خط عريض */
-      cursor: pointer; /* مؤشر يد */
-      transition: 0.25s; /* نعومة */
-      font-size: 13px; /* حجم الخط */
-    }
-
-    .btn-folder:hover { /* عند تمرير الماوس على زر المجلد */
-      background: var(--gold); /* ذهبي كامل */
-      color: #130b24; /* نص داكن */
-    }
-
-    .section-box { /* صندوق عام لتجميع الأقسام الداخلية */
-      background: rgba(43, 26, 77, 0.55); /* موف داكن شفاف */
-      border: 1px solid rgba(192, 132, 252, 0.3); /* إطار موف */
-      border-radius: 18px; /* تدوير الزوايا */
-      padding: 18px; /* مسافة داخلية */
-      margin-bottom: 18px; /* مسافة تحته */
-    }
-
-    .sensor-grid { /* شبكة عرض الحساسات الـ 4 بصف واحد */
-      display: grid; /* نظام الشبكة */
-      grid-template-columns: repeat(4, 1fr); /* 4 أعمدة متساوية */
-      gap: 10px; /* مسافة بين المربعات */
-      margin: 12px 0 0 0; /* مسافة فوق بس */
-    }
-
-    .sensor-tile { /* كل مربع حساس (حرارة/رطوبة/غاز/مسافة) */
-      background: var(--bg-dark); /* خلفية داكنة */
-      border: 1px solid rgba(250, 204, 21, 0.25); /* إطار ذهبي خفيف */
-      border-radius: 14px; /* تدوير الزوايا */
-      padding: 12px 8px; /* مسافة داخلية */
-      text-align: center; /* توسيط القيمة */
-    }
-
-    .sensor-tile .label { /* اسم الحساس داخل المربع */
-      font-size: 12px; /* خط صغير */
-      color: var(--text-muted); /* رمادي فاتح */
-      display: block; /* سطر لحاله */
-    }
-
-    .sensor-tile .value { /* قيمة القراءة الرقمية */
-      font-size: 20px; /* خط كبير وواضح */
-      font-weight: 900; /* عريض */
-      color: var(--gold); /* ذهبي */
-      margin-top: 4px; /* مسافة فوق الرقم */
-      display: block; /* سطر لحاله */
-    }
-
-    .status-dot { /* نقطة حالة اتصال الروبوت (أحمر افتراضياً) */
-      display: inline-block; /* تظهر جنب النص */
-      width: 9px; /* عرض النقطة */
-      height: 9px; /* ارتفاع النقطة */
-      border-radius: 50%; /* دائرة كاملة */
-      background: var(--danger-strong); /* أحمر عند عدم الاتصال */
-      margin-right: 6px; /* مسافة يمين النقطة */
-    }
-
-    .status-dot.online { /* لما توصل بيانات فعلية من الروبوت */
-      background: var(--success); /* أخضر */
-      box-shadow: 0 0 8px var(--success); /* توهج أخضر */
-    }
-
-    .member-card { /* بطاقة كل فرد بالعائلة */
-      background: var(--bg-input); /* خلفية البطاقة */
-      border: 1px solid rgba(250, 204, 21, 0.25); /* إطار ذهبي خفيف */
-      border-radius: 18px; /* تدوير الزوايا */
-      padding: 16px; /* مسافة داخلية */
-      margin-bottom: 14px; /* مسافة بين البطاقات */
-      display: flex; /* ترتيب العناصر جنب بعض */
-      align-items: center; /* توسيط عمودي */
-      gap: 16px; /* مسافة بين الصورة والنص والأزرار */
-      animation: fadeUp 0.4s ease-out; /* حركة ظهور */
-    }
-
-    .member-avatar-box { /* دائرة الإيموجي الرمزية لكل فرد */
-      width: 62px; /* العرض */
-      height: 62px; /* الارتفاع */
-      border-radius: 50%; /* دائرة كاملة */
-      background: linear-gradient(135deg, var(--mauve), var(--gold)); /* تدرج موف وذهبي */
-      display: flex; /* لتوسيط الإيموجي */
-      align-items: center; /* توسيط عمودي */
-      justify-content: center; /* توسيط أفقي */
-      font-size: 30px; /* حجم الإيموجي */
-      flex-shrink: 0; /* لا يصغر حجم الدائرة */
-      border: 2px solid var(--gold); /* إطار ذهبي */
-    }
-
-    .member-info { flex: 1; } /* ياخذ كل المساحة الفاضية بالنص */
-    .member-info h4 { /* اسم الفرد والشارات */
-      margin: 0 0 6px 0; /* مسافة تحته */
-      color: var(--gold); /* ذهبي */
-      font-size: 17px; /* حجم الخط */
-      display: flex; /* ترتيب مرن للشارات */
-      flex-wrap: wrap; /* تنزل سطر إذا زادت */
-      align-items: center; /* محاذاة عمودية */
-      gap: 6px; /* مسافة بين الاسم والشارات */
-    }
-    .member-info p { margin: 3px 0; font-size: 13px; color: var(--text-muted); } /* تنسيق أسطر التفاصيل */
-
-    .member-actions { /* عمود الأزرار يمين البطاقة */
-      display: flex; /* ترتيب مرن */
-      flex-direction: column; /* تحت بعض */
-      gap: 7px; /* مسافة بين الزرين */
-      flex-shrink: 0; /* عدم التصغير */
-    }
-
-    .badge { /* الشارة الصغيرة (عمر، جنس، ديانة) */
-      display: inline-block; /* جنب بعض */
-      background: rgba(192, 132, 252, 0.2); /* موف شفاف */
-      color: var(--mauve); /* نص موف */
-      padding: 2px 10px; /* حجم الشارة */
-      border-radius: 10px; /* تدوير */
-      font-size: 12px; /* خط صغير */
-    }
-
-    .badge.gold { /* شارة ذهبية للشخصية */
-      background: rgba(250, 204, 21, 0.18);
-      color: var(--gold);
-      border: 1px solid rgba(250, 204, 21, 0.4);
-    }
-
-    .badge.positive { /* شارة خضراء للسلوك الإيجابي */
-      background: rgba(74, 222, 128, 0.15);
-      color: var(--success);
-      border: 1px solid rgba(74, 222, 128, 0.4);
-    }
-
-    .badge.warning { /* شارة حمراء للسلوك اللي يحتاج انتباه */
-      background: rgba(244, 63, 94, 0.15);
-      color: var(--danger);
-      border: 1px solid rgba(244, 63, 94, 0.4);
-    }
-
-    .log-card { /* بطاقة التقرير اليومي جوا مجلد الطفل */
-      background: var(--bg-dark); /* خلفية داكنة */
-      border: 1px solid rgba(192, 132, 252, 0.35); /* إطار موف */
-      border-left: 4px solid var(--gold); /* خط ذهبي مميز على اليسار */
-      border-radius: 16px; /* تدوير */
-      padding: 16px; /* مسافة داخلية */
-      margin-bottom: 14px; /* مسافة بين التقارير */
-    }
-
-    .log-header { /* السطر العلوي للتقرير (تاريخ + تصنيف + حذف) */
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .log-date { /* شكل التاريخ */
-      font-size: 13px;
-      font-weight: bold;
-      color: var(--gold);
-    }
-
-    .log-row { /* كل فقرة جوا التقرير */
-      margin: 8px 0;
-      font-size: 13.5px;
-      line-height: 1.5;
+    /* تنسيق خلفية الصفحة وتوسيط البطاقات */
+    body {
+      margin: 0;
+      padding: 25px 15px;
+      background: radial-gradient(circle at top, #271549 0%, var(--bg-dark) 75%);
       color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
     }
 
-    .log-row strong { color: var(--mauve); } /* تلوين عناوين الفقرات بالموف */
+    .container { width: 100%; max-width: 820px; } /* الحاوية الرئيسية */
 
-    .verify-box { /* صندوق كود التحقق وصندوق إعادة تعيين كلمة السر */
+    /* تصميم البطاقات الرئيسية */
+    .card {
+      background: var(--bg-card);
+      border: 1.5px solid rgba(250, 204, 21, 0.35);
+      border-radius: 26px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(192, 132, 252, 0.12);
+      animation: fadeUp 0.5s ease-out;
+    }
+
+    .hidden { display: none !important; } /* كلاس لإخفاء أي قسم */
+
+    /* حركات ناعمة للظهور ولشخصية بيكا */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes floatMascot {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(2deg); }
+    }
+
+    /* تنسيق شخصية بيكا الترحيبية */
+    .mascot-wrapper { display: flex; flex-direction: column; align-items: center; margin-bottom: 14px; }
+    .speech-bubbles { display: flex; gap: 10px; margin-bottom: 8px; width: 240px; justify-content: flex-start; }
+    .bubble {
+      background: linear-gradient(135deg, var(--gold), #f59e0b);
+      color: #130b24;
+      font-weight: 800;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      box-shadow: 0 4px 15px rgba(250, 204, 21, 0.4);
+    }
+    .mascot-avatar {
+      width: 115px;
+      height: 115px;
+      animation: floatMascot 3.2s ease-in-out infinite;
+      filter: drop-shadow(0 10px 20px rgba(250, 204, 21, 0.35));
+    }
+
+    h1, h2, h3 { color: var(--gold); margin-top: 0; }
+    .center-text { text-align: center; }
+
+    /* الوصف التعريفي تحت الاسم */
+    .robot-tagline {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+      max-width: 520px;
+      margin: -8px auto 20px auto;
+      padding: 8px 14px;
+      background: rgba(192, 132, 252, 0.08);
+      border-radius: 12px;
+      border: 1px solid rgba(192, 132, 252, 0.2);
+    }
+
+    /* صندوق الرقم التسلسلي */
+    .serial-box {
+      background: rgba(250, 204, 21, 0.08);
+      border: 1.5px dashed var(--gold);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .serial-code {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: 2px;
+      display: block;
+      margin: 4px 0;
+    }
+    .remember-note { color: var(--danger); font-size: 13px; font-weight: bold; margin: 0; }
+
+    /* تبويبات إنشاء الحساب وتسجيل الدخول */
+    .tabs {
+      display: flex;
+      background: var(--bg-input);
+      border-radius: 14px;
+      padding: 5px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: bold;
+      font-size: 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--mauve), #9333ea);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(192, 132, 252, 0.3);
+    }
+
+    /* تنسيق حقول الإدخال */
+    label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--mauve); font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      background: var(--bg-input);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      transition: 0.25s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.15);
+    }
+
+    /* تنسيق الأزرار */
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--gold), #f59e0b);
+      color: #130b24;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.25s;
+      box-shadow: 0 6px 20px rgba(250, 204, 21, 0.25);
+    }
+    .btn-primary:hover { background: var(--gold-hover); transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: var(--mauve-soft);
+      border: 1px solid var(--mauve);
+      color: var(--mauve);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.25s;
+      font-size: 13px;
+    }
+    .btn-secondary:hover { background: var(--mauve); color: #130b24; }
+
+    .btn-folder {
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.25s;
+      font-size: 13px;
+    }
+    .btn-folder:hover { background: var(--gold); color: #130b24; }
+
+    /* الصناديق الداخلية وشبكة الحساسات */
+    .section-box {
+      background: rgba(43, 26, 77, 0.55);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 12px 0 0 0;
+    }
+    .sensor-tile {
+      background: var(--bg-dark);
+      border: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 14px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .sensor-tile .label { font-size: 12px; color: var(--text-muted); display: block; }
+    .sensor-tile .value { font-size: 20px; font-weight: 900; color: var(--gold); margin-top: 4px; display: block; }
+
+    /* نقطة حالة اتصال الروبوت (حمراء افتراضياً، خضراء عند وصول بيانات) */
+    .status-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger-strong);
+      margin-right: 6px;
+    }
+    .status-dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+    /* جدول سجل الحساسات اليومي */
+    .history-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    .history-table th, .history-table td {
+      padding: 8px 6px;
+      text-align: center;
+      border-bottom: 1px solid rgba(192, 132, 252, 0.2);
+    }
+    .history-table th { color: var(--gold); font-weight: 700; }
+
+    /* بطاقة كل فرد بالعائلة */
+    .member-card {
+      background: var(--bg-input);
+      border: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      animation: fadeUp 0.4s ease-out;
+    }
+    .member-avatar-box {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--mauve), var(--gold));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      flex-shrink: 0;
+      border: 2px solid var(--gold);
+    }
+    .member-info { flex: 1; }
+    .member-info h4 {
+      margin: 0 0 6px 0;
+      color: var(--gold);
+      font-size: 17px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .member-info p { margin: 3px 0; font-size: 13px; color: var(--text-muted); }
+    .member-actions { display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
+
+    /* الشارات الملونة (Badges) */
+    .badge {
+      display: inline-block;
+      background: rgba(192, 132, 252, 0.2);
+      color: var(--mauve);
+      padding: 2px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .badge.gold { background: rgba(250, 204, 21, 0.18); color: var(--gold); border: 1px solid rgba(250, 204, 21, 0.4); }
+    .badge.positive { background: rgba(74, 222, 128, 0.15); color: var(--success); border: 1px solid rgba(74, 222, 128, 0.4); }
+    .badge.warning { background: rgba(244, 63, 94, 0.15); color: var(--danger); border: 1px solid rgba(244, 63, 94, 0.4); }
+
+    /* بطاقة تقرير التفاعل اليومي داخل مجلد الفرد */
+    .log-card {
+      background: var(--bg-dark);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      border-left: 4px solid var(--gold);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .log-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .log-date { font-size: 13px; font-weight: bold; color: var(--gold); }
+    .log-row { margin: 8px 0; font-size: 13.5px; line-height: 1.5; color: var(--text-main); }
+    .log-row strong { color: var(--mauve); }
+
+    /* صندوق التحقق بالإيميل وإعادة تعيين كلمة السر */
+    .verify-box {
       background: rgba(74, 222, 128, 0.1);
       border: 1px solid var(--success);
       border-radius: 14px;
@@ -410,65 +321,58 @@
       text-align: center;
     }
 
-    .grid-2 { /* تقسيم عمودين متساويين */
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
+    /* تقسيم الأعمدة */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
 
-    .grid-3 { /* تقسيم 3 أعمدة (الأول ضعف الباقي) */
-      display: grid;
-      grid-template-columns: 2fr 1fr 1fr;
-      gap: 14px;
-    }
-
-    @media (max-width: 640px) { /* تعديلات الشاشات الصغيرة (الجوال) */
-      .grid-2, .grid-3 { grid-template-columns: 1fr; } /* الأعمدة تصير تحت بعض */
-      .sensor-grid { grid-template-columns: repeat(2, 1fr); } /* الحساسات تصير 2×2 */
-      .member-card { flex-direction: column; align-items: flex-start; } /* ترتيب بطاقة الفرد عمودياً */
-      .member-actions { flex-direction: row; width: 100%; } /* أزرار البطاقة جنب بعض */
+    /* تعديلات الجوال */
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .sensor-grid { grid-template-columns: repeat(2, 1fr); }
+      .member-card { flex-direction: column; align-items: flex-start; }
+      .member-actions { flex-direction: row; width: 100%; }
     }
   </style>
 </head>
-<body> <!-- بداية المحتوى المرئي بالصفحة -->
+<body>
 
-<div class="container"> <!-- الحاوية الرئيسية -->
+<div class="container">
 
   <!-- ==================== الخطوة 1: تسجيل الدخول وإنشاء الحساب ==================== -->
   <div id="step1Auth" class="card">
-    <div class="mascot-wrapper"> <!-- قسم شخصية بيكا الترحيبية -->
+    <div class="mascot-wrapper">
       <div class="speech-bubbles">
-        <span class="bubble">Welcome! ⚡</span> <!-- رسالة الترحيب -->
+        <span class="bubble">Welcome! ⚡</span>
       </div>
-      <!-- رسم أيقونة بيكا بصيغة SVG -->
+      <!-- رسم شخصية بيكا باستخدام SVG -->
       <svg class="mascot-avatar" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M32 38L18 10L46 28Z" fill="#FACC15" stroke="#9333EA" stroke-width="3"/> <!-- الأذن اليسرى -->
-        <path d="M88 38L102 10L74 28Z" fill="#FACC15" stroke="#9333EA" stroke-width="3"/> <!-- الأذن اليمنى -->
-        <path d="M23 16L18 10L28 19Z" fill="#130B24"/> <!-- طرف الأذن اليسرى الداكن -->
-        <path d="M97 16L102 10L92 19Z" fill="#130B24"/> <!-- طرف الأذن اليمنى الداكن -->
-        <circle cx="60" cy="66" r="40" fill="#FACC15" stroke="#C084FC" stroke-width="3"/> <!-- الوجه -->
-        <circle cx="45" cy="58" r="6" fill="#130B24"/> <!-- العين اليسرى -->
-        <circle cx="47" cy="56" r="2" fill="#FFFFFF"/> <!-- لمعة العين اليسرى -->
-        <circle cx="75" cy="58" r="6" fill="#130B24"/> <!-- العين اليمنى -->
-        <circle cx="77" cy="56" r="2" fill="#FFFFFF"/> <!-- لمعة العين اليمنى -->
-        <circle cx="34" cy="70" r="6" fill="#F43F5E" opacity="0.85"/> <!-- الخد الأيسر -->
-        <circle cx="86" cy="70" r="6" fill="#F43F5E" opacity="0.85"/> <!-- الخد الأيمن -->
-        <path d="M52 72Q60 80 68 72" stroke="#130B24" stroke-width="3" stroke-linecap="round"/> <!-- الابتسامة -->
+        <path d="M32 38L18 10L46 28Z" fill="#FACC15" stroke="#9333EA" stroke-width="3"/>
+        <path d="M88 38L102 10L74 28Z" fill="#FACC15" stroke="#9333EA" stroke-width="3"/>
+        <path d="M23 16L18 10L28 19Z" fill="#130B24"/>
+        <path d="M97 16L102 10L92 19Z" fill="#130B24"/>
+        <circle cx="60" cy="66" r="40" fill="#FACC15" stroke="#C084FC" stroke-width="3"/>
+        <circle cx="45" cy="58" r="6" fill="#130B24"/>
+        <circle cx="47" cy="56" r="2" fill="#FFFFFF"/>
+        <circle cx="75" cy="58" r="6" fill="#130B24"/>
+        <circle cx="77" cy="56" r="2" fill="#FFFFFF"/>
+        <circle cx="34" cy="70" r="6" fill="#F43F5E" opacity="0.85"/>
+        <circle cx="86" cy="70" r="6" fill="#F43F5E" opacity="0.85"/>
+        <path d="M52 72Q60 80 68 72" stroke="#130B24" stroke-width="3" stroke-linecap="round"/>
       </svg>
     </div>
 
-    <h1 class="center-text" style="margin-bottom: 12px; letter-spacing: 2px;">Pika</h1> <!-- اسم الروبوت -->
-    <p class="robot-tagline"> <!-- وصف مختصر لفكرة الروبوت -->
+    <h1 class="center-text" style="margin-bottom: 12px; letter-spacing: 2px;">Pika</h1>
+    <p class="robot-tagline">
       An interactive AI companion robot designed to nurture positive behavior, support child development, and adapt to every family member's unique personality and needs.
     </p>
 
-    <div class="serial-box"> <!-- عرض الرقم التسلسلي -->
+    <div class="serial-box">
       <span style="font-size: 13px; color: var(--text-muted);">Robot Registry Serial ID</span>
-      <span id="displaySerial" class="serial-code">PIKA-2026-0000</span> <!-- بيتحدث تلقائي بالـ JS -->
+      <span id="displaySerial" class="serial-code">PIKA-2026-0000</span>
       <p class="remember-note">⚠️ Remember that! Keep this ID to link your robot to your account.</p>
     </div>
 
-    <div class="tabs"> <!-- أزرار التبديل بين إنشاء حساب وتسجيل دخول -->
+    <div class="tabs">
       <button id="tabRegister" class="tab-btn active" onclick="switchAuthMode('register')">Create Account</button>
       <button id="tabLogin" class="tab-btn" onclick="switchAuthMode('login')">Log In</button>
     </div>
@@ -519,6 +423,7 @@
         </a>
       </p>
 
+      <!-- صندوق إعادة تعيين كلمة السر -->
       <div id="forgotPasswordBox" class="verify-box hidden" style="margin-top: 16px;">
         <p style="margin: 0 0 10px 0; color: var(--gold); font-weight: bold;">Reset Password</p>
         <input type="email" id="fpEmail" placeholder="Your registered email" />
@@ -546,7 +451,7 @@
     </div>
   </div>
 
-  <!-- ==================== الخطوة 2: لوحة التحكم والحساسات والعائلة ==================== -->
+  <!-- ==================== الخطوة 2: لوحة التحكم والحساسات والسجل اليومي والعائلة ==================== -->
   <div id="step2Family" class="card hidden">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
       <div>
@@ -556,12 +461,12 @@
       <button class="btn-secondary" onclick="logout()">Log Out</button>
     </div>
 
-    <!-- لوحة قراءة الحساسات الحية عبر MQTT من الروبوت -->
+    <!-- قسم عرض قراءات الحساسات الحية عبر MQTT -->
     <div class="section-box">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <h3 style="margin: 0; font-size: 16px;">📡 Live Robot Sensors</h3>
         <span style="font-size: 12px; color: var(--text-muted);">
-          <span id="mqttDot" class="status-dot"></span> <!-- نقطة الحالة: حمراء إلا إذا الروبوت عم يرسل بيانات -->
+          <span id="mqttDot" class="status-dot"></span>
           <span id="mqttStatusText">Robot Offline</span>
         </span>
       </div>
@@ -584,9 +489,43 @@
           <span id="sDist" class="value">-- cm</span>
         </div>
       </div>
+
+      <!-- قسم التحكم بمدة الاحتفاظ بالسجلات + جدول التاريخ اليومي وتقييم المنزل -->
+      <div style="margin-top: 16px; border-top: 1px solid rgba(192, 132, 252, 0.25); padding-top: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label style="margin: 0; font-size: 13px;">🗄️ Keep History:</label>
+            <select id="retentionSelect" style="width: auto; margin: 0; padding: 6px 10px; font-size: 13px;" onchange="updateRetention()">
+              <option value="30">30 Days</option>
+              <option value="90">90 Days</option>
+              <option value="180">6 Months</option>
+              <option value="365" selected>1 Year</option>
+            </select>
+          </div>
+          <button type="button" class="btn-secondary" onclick="toggleSensorHistory()">📅 Toggle Daily History</button>
+        </div>
+
+        <div id="sensorHistoryBox" class="hidden" style="margin-top: 12px; overflow-x: auto;">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Temp</th>
+                <th>Humidity</th>
+                <th>Gas</th>
+                <th>Distance</th>
+                <th>Home Status</th>
+              </tr>
+            </thead>
+            <tbody id="sensorHistoryBody">
+              <tr><td colspan="6" style="color: var(--text-muted);">No daily history recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
-    <!-- إعدادات اسم وشخصية الروبوت الافتراضية -->
+    <!-- إعدادات اسم الروبوت والشخصية الافتراضية -->
     <div style="background: rgba(250, 204, 21, 0.08); border: 1px solid var(--gold); border-radius: 18px; padding: 18px; margin-bottom: 20px;">
       <h3 style="font-size: 16px; margin-bottom: 12px;">🤖 Robot Name & Default Personality</h3>
       <div class="grid-2">
@@ -673,7 +612,7 @@
       </div>
     </div>
 
-    <div id="membersList"></div>
+    <div id="membersList"></div> <!-- قائمة أفراد العائلة -->
 
     <div id="finishSection" class="hidden" style="margin-top: 20px; text-align: center;">
       <button class="btn-primary" style="background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff;" onclick="syncAllData()">
@@ -696,26 +635,32 @@
 
 </div>
 
-<script> /* ==================== بداية كود الجافاسكربت (المنطق والتفاعل) ==================== */
-
+<script>
+  // =========================================================
+  // المتغيرات العامة وإعدادات الروبوت والـ MQTT
+  // =========================================================
   function generateSerial() {
+    // توليد رقم تسلسلي عشوائي فريد لروبوت جديد
     const rand = Math.floor(1000 + Math.random() * 9000);
     const timePart = Date.now().toString().slice(-3);
     return 'PIKA-' + rand + '-' + timePart;
   }
 
   let currentSerial = localStorage.getItem('pika_serial') || generateSerial();
-  let cachedMembers = [];
-  let activeMemberId = null;
-  let lastSavedMood = null; // لتجنّب تكرار حفظ نفس الحالة كل ثانيتين
-  let lastMoodSaveTime = 0; // لضبط الفاصل الزمني بين الحفظ والتالي
-  let mqttClient = null;
-  let robotOfflineTimer = null;
-  const MQTT_DATA_TOPIC = 'robot/marah/data';
+  let cachedMembers = []; // نسخة مؤقتة من قائمة الأفراد بالمتصفح
+  let activeMemberId = null; // رقم الفرد المفتوح مجلده حالياً
+  let lastSavedMood = null; // آخر مزاج انحفظ لمنع تكرار نفس السجل
+  let lastMoodSaveTime = 0; // وقت آخر حفظ لمجلد الفرد
+  let lastSensorSaveTime = 0; // وقت آخر حفظ لسجل الحساسات اليومي (مرة كل دقيقة)
+  let mqttClient = null; // كائن اتصال MQTT
+  let robotOfflineTimer = null; // مؤقت لتحويل الحالة إلى Offline إذا انقطع البث
+  const MQTT_DATA_TOPIC = 'robot/marah/data'; // نفس القناة المستخدمة في Wokwi
 
+  // عرض الرقم التسلسلي في صفحة البداية
   document.getElementById('displaySerial').textContent = currentSerial;
   document.getElementById('regSerialInput').value = currentSerial;
 
+  // تحديث شكل نقطة وحالة الاتصال بالروبوت (أخضر / أحمر)
   function setRobotStatus(isOnline) {
     const dot = document.getElementById('mqttDot');
     const text = document.getElementById('mqttStatusText');
@@ -728,13 +673,18 @@
     }
   }
 
-  // ---------- إعداد استقبال القراءات الحية وحفظ التفاعل عبر MQTT ----------
+  // =========================================================
+  // الاتصال بوسيط HiveMQ واستقبال القراءات الحية وحفظها
+  // =========================================================
   function initMQTT() {
     if (mqttClient || typeof mqtt === 'undefined') return;
     setRobotStatus(false);
+
+    // الاتصال عبر WebSocket الآمن (wss) مع HiveMQ
     mqttClient = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
 
     mqttClient.on('connect', function() {
+      // الاشتراك في القناة التي يرسل عليها الروبوت بياناته
       mqttClient.subscribe(MQTT_DATA_TOPIC);
     });
 
@@ -743,18 +693,28 @@
       setRobotStatus(false);
     });
 
+    // يتم تنفيذ هذا الجزء كلما وصلت رسالة جديدة من الروبوت
     mqttClient.on('message', function(topic, message) {
       if (topic !== MQTT_DATA_TOPIC) return;
       try {
-        const d = JSON.parse(message.toString());
+        const d = JSON.parse(message.toString()); // تحويل الرسالة من نص JSON إلى كائن JS
+
+        // تحديث الأرقام الظاهرة في مربعات الحساسات الأربعة
         if (d.temp !== undefined) document.getElementById('sTemp').textContent = d.temp + ' °C';
         if (d.hum !== undefined) document.getElementById('sHum').textContent = d.hum + ' %';
         if (d.gas !== undefined) document.getElementById('sGas').textContent = d.gas;
         if (d.dist !== undefined) document.getElementById('sDist').textContent = Math.round(d.dist) + ' cm';
 
-        // حفظ التفاعل تلقائياً في تقرير الفرد المفتوح مجلده حالياً عند تغيّر المزاج
+        const now = Date.now(); // الوقت الحالي بالملي ثانية
+
+        // حفظ سجل الحساسات وتقييم المنزل اليومي في MongoDB كل دقيقة (60,000ms)
+        if (now - lastSensorSaveTime > 60000) {
+          lastSensorSaveTime = now;
+          saveDailySensorSnapshot(d);
+        }
+
+        // إذا كان مجلد أحد الأفراد مفتوحاً وتغيّر مزاج الروبوت، احفظ التفاعل في تقريره
         if (d.mood && activeMemberId) {
-          const now = Date.now();
           if (d.mood !== lastSavedMood && (now - lastMoodSaveTime) > 3000) {
             lastSavedMood = d.mood;
             lastMoodSaveTime = now;
@@ -762,19 +722,110 @@
           }
         }
 
-        // تحويل الحالة لأخضر فقط عند وصول بيانات فعلية من الروبوت
+        // إظهار الحالة Connected وإعادة ضبط مؤقت Offline لمدة 20 ثانية
         setRobotStatus(true);
         clearTimeout(robotOfflineTimer);
         robotOfflineTimer = setTimeout(function() {
           setRobotStatus(false);
-        }, 10000);
+        }, 20000);
       } catch (e) {
         console.warn('Invalid MQTT JSON:', e);
       }
     });
   }
 
-  // ---------- دوال التسجيل وتسجيل الدخول ونسيان كلمة السر ----------
+  // =========================================================
+  // دوال سجل الحساسات اليومي ومدة الاحتفاظ
+  // =========================================================
+  async function saveDailySensorSnapshot(d) {
+    try {
+      await fetch('/api/sensors/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          serial_id: currentSerial,
+          temp: d.temp,
+          hum: d.hum,
+          gas: d.gas,
+          dist: d.dist,
+          mood: d.mood || 'normal'
+        })
+      });
+      // إذا كان جدول السجل اليومي مفتوحاً، أعد تحميله فوراً لإظهار التحديث
+      if (!document.getElementById('sensorHistoryBox').classList.contains('hidden')) {
+        loadSensorHistory();
+      }
+    } catch (err) {
+      console.warn('Could not save daily sensor snapshot:', err);
+    }
+  }
+
+  // إظهار أو إخفاء جدول السجل اليومي
+  function toggleSensorHistory() {
+    const box = document.getElementById('sensorHistoryBox');
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+      loadSensorHistory();
+    }
+  }
+
+  // جلب سجل الحساسات اليومي من السيرفر وبناء صفوف الجدول
+  async function loadSensorHistory() {
+    const body = document.getElementById('sensorHistoryBody');
+    try {
+      const res = await fetch('/api/sensors/history/' + currentSerial);
+      const data = await res.json();
+
+      // مطابقة القائمة المنسدلة مع المدة المحفوظة بحساب المستخدم
+      if (data.retention_days) {
+        document.getElementById('retentionSelect').value = String(data.retention_days);
+      }
+
+      if (!data.success || !data.history || data.history.length === 0) {
+        body.innerHTML = '<tr><td colspan="6" style="color: var(--text-muted);">No daily history recorded yet.</td></tr>';
+        return;
+      }
+
+      // تحويل كل سجل يومي إلى صف <tr> داخل الجدول
+      body.innerHTML = data.history.map(function(row) {
+        const badgeCls = row.home_status === 'Danger'
+          ? 'warning'
+          : (row.home_status === 'Warning' ? 'gold' : 'positive');
+        return '<tr>' +
+          '<td>' + row.date + '</td>' +
+          '<td>' + (row.temp !== undefined ? row.temp + ' °C' : '--') + '</td>' +
+          '<td>' + (row.hum !== undefined ? row.hum + ' %' : '--') + '</td>' +
+          '<td>' + (row.gas !== undefined ? row.gas : '--') + '</td>' +
+          '<td>' + (row.dist !== undefined ? Math.round(row.dist) + ' cm' : '--') + '</td>' +
+          '<td><span class="badge ' + badgeCls + '">' + (row.home_status || 'Safe') + '</span></td>' +
+        '</tr>';
+      }).join('');
+    } catch (err) {
+      body.innerHTML = '<tr><td colspan="6" style="color: var(--danger);">Error loading history.</td></tr>';
+    }
+  }
+
+  // حفظ تغيير مدة الاحتفاظ بالسجلات (30 / 90 / 180 / 365 يوم)
+  async function updateRetention() {
+    const days = parseInt(document.getElementById('retentionSelect').value, 10);
+    try {
+      const res = await fetch('/api/retention', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serial_id: currentSerial, retention_days: days })
+      });
+      const data = await res.json();
+      if (data.success) {
+        loadSensorHistory();
+      }
+    } catch (err) {
+      console.warn('Error updating retention:', err);
+    }
+  }
+
+  // =========================================================
+  // دوال التسجيل وتسجيل الدخول ونسيان كلمة السر
+  // =========================================================
   function switchAuthMode(mode) {
     document.getElementById('emailVerifySection').classList.add('hidden');
     if (mode === 'register') {
@@ -944,14 +995,17 @@
     }
   }
 
-  // ---------- دوال لوحة التحكم والعائلة ----------
+  // =========================================================
+  // دوال لوحة التحكم وإدارة أفراد العائلة
+  // =========================================================
   async function goToStep2() {
     document.getElementById('step1Auth').classList.add('hidden');
     document.getElementById('step3Folder').classList.add('hidden');
     document.getElementById('step2Family').classList.remove('hidden');
     document.getElementById('activeSerialHeader').textContent = currentSerial;
-    initMQTT();
-    await loadFromServer();
+    initMQTT(); // بدء استقبال البيانات الحية
+    await loadFromServer(); // جلب بيانات الروبوت والعائلة
+    await loadSensorHistory(); // جلب سجل الحساسات اليومي المحفوظ
   }
 
   async function loadFromServer() {
@@ -961,6 +1015,9 @@
       if (data.success) {
         document.getElementById('robotCustomName').value = data.robot.robot_name || 'Pika';
         document.getElementById('robotPersona').value = data.robot.default_persona || 'Cute & Gentle 🥰';
+        if (data.robot.retention_days) {
+          document.getElementById('retentionSelect').value = String(data.robot.retention_days);
+        }
         cachedMembers = data.family_members || [];
         renderMembers(cachedMembers);
       }
@@ -1005,6 +1062,7 @@
     }
   }
 
+  // تسجيل عينة صوت حقيقية لمدة 10 ثوانٍ والتحقق من وجود صوت
   async function recordRealVoice() {
     const btn = document.getElementById('recordBtn');
     const status = document.getElementById('voiceStatus');
@@ -1172,12 +1230,14 @@
     }).join('');
   }
 
-  // ---------- دوال المجلد الشخصي لكل فرد وتقارير التفاعل ----------
+  // =========================================================
+  // دوال المجلد الشخصي لكل فرد وتقارير التفاعل اليومية
+  // =========================================================
   async function openMemberFolder(memberId) {
     const m = cachedMembers.find(function(item) { return item.id === memberId; });
     if (!m) return;
     activeMemberId = memberId;
-    lastSavedMood = null; // تصفير آخر مزاج محفوظ عند فتح مجلد فرد جديد
+    lastSavedMood = null; // تصفير آخر مزاج محفوظ عند فتح مجلد جديد
 
     document.getElementById('step2Family').classList.add('hidden');
     document.getElementById('step3Folder').classList.remove('hidden');
@@ -1240,7 +1300,8 @@
     }
   }
 
-  async function saveInteractionLog(memberId, d) { // حفظ تفاعل الروبوت القادم من المحاكي بقاعدة البيانات
+  // حفظ تفاعل الروبوت (mood) تلقائياً في قاعدة البيانات داخل مجلد الفرد المفتوح
+  async function saveInteractionLog(memberId, d) {
     const isDanger = d.mood === 'danger';
     const payload = {
       serial_id: currentSerial,
@@ -1259,7 +1320,7 @@
       });
       const data = await res.json();
       if (data.success && activeMemberId === memberId) {
-        await loadMemberLogs(memberId); // تحديث القائمة فوراً ليظهر التفاعل تحت
+        await loadMemberLogs(memberId); // تحديث القائمة فوراً
       }
     } catch (err) {
       console.warn('Could not save interaction log:', err);
@@ -1278,6 +1339,7 @@
     alert('✅ All data saved to MongoDB Atlas and ready for "' + rName + '"!\nRobot API URL: /api/robot-data/' + currentSerial);
   }
 
+  // الدخول التلقائي إذا كان المستخدم قد سجّل دخوله سابقاً
   if (localStorage.getItem('pika_logged_in') === 'true') {
     goToStep2();
   }
