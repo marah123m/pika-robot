@@ -727,7 +727,7 @@
         clearTimeout(robotOfflineTimer);
         robotOfflineTimer = setTimeout(function() {
           setRobotStatus(false);
-        }, 20000);
+        }, 100000);
       } catch (e) {
         console.warn('Invalid MQTT JSON:', e);
       }
